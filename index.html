@@ -921,29 +921,25 @@ function tagsSvg(L,plan,i){
     let tw=0;for(const ch of it.text)tw+=charW(ch,fs);tw+=10;
     const clash=(x,y)=>placed.some(r=>x<r.x+r.w+2&&x+tw>r.x-2&&y-th/2<r.y+th/2+2&&y+th/2>r.y-th/2-2)||
       D.boxes.some(b=>{const bx=b._x*CW,by=(b._y-pg.y0)*RH;return x<bx+2*CW&&x+tw>bx&&y-th/2<by+RH&&y+th/2>by});
-    const trial=sg=>{
-      // 矢印が説明ボックスの中央を通る位置に置く。重なるときは矢印を延ばして位置をずらす
-      const roomLen=((it.isHead?it.Py:ph-it.Py)-th/2-2)/UY;
-      const base=Math.max(th/2/UY+4,Math.min(stubMax,roomLen));
-      let best=null;
-      for(let len=base;len<=Math.max(base,roomLen)+0.1;len+=(th+2)/UY){
-        const dx=sg*UX*len,dy=UY*len;
-        const Fx=it.isHead?it.Px-dx:it.Px+dx, Fy=it.isHead?it.Py-dy:it.Py+dy;
-        const left=Fx-tw/2;
-        const oob=left<-PAD+1||left+tw>W+PAD-1;
-        let hit=false;
-        for(let s=0.12;s<=1.001&&!hit;s+=0.06){const sx=it.Px+(Fx-it.Px)*s,sy=it.Py+(Fy-it.Py)*s;
-          hit=D.boxes.some(b=>{const bx=b._x*CW,by=(b._y-pg.y0)*RH;return sx>bx-1&&sx<bx+2*CW+1&&sy>by-1&&sy<by+RH+1})}
-        const bad=oob||hit||clash(left,Fy);
-        const r={Fx,Fy,left,y:Fy,bad,oob};
-        if(!best)best=r;
-        if(!bad){best=r;break}
-      }
-      if(best.oob){const l=Math.max(-PAD+1,Math.min(W+PAD-1-tw,best.left));best.left=l}
-      return best;
+    const roomLen=((it.isHead?it.Py:ph-it.Py)-th/2-2)/UY;
+    const base=Math.max(th/2/UY+4,Math.min(stubMax,roomLen));
+    const eval1=(sg,len)=>{
+      const dx=sg*UX*len,dy=UY*len;
+      const Fx=it.isHead?it.Px-dx:it.Px+dx, Fy=it.isHead?it.Py-dy:it.Py+dy;
+      const left=Fx-tw/2;
+      const oob=left<-PAD+1||left+tw>W+PAD-1;
+      let hit=false;
+      for(let s=0.12;s<=1.001&&!hit;s+=0.06){const sx=it.Px+(Fx-it.Px)*s,sy=it.Py+(Fy-it.Py)*s;
+        hit=D.boxes.some(b=>{const bx=b._x*CW,by=(b._y-pg.y0)*RH;return sx>bx-1&&sx<bx+2*CW+1&&sy>by-1&&sy<by+RH+1})}
+      return {Fx,Fy,left,y:Fy,bad:oob||hit||clash(left,Fy),oob};
     };
-    let r=trial(1);
-    if(r.bad){const r2=trial(-1);if(!r2.bad||(r.oob&&!r2.oob))r=r2}
+    // 矢印をなるべく短く、右下向き(←左上から)を優先し、だめなら逆向き(右上)を同じ長さで試す。長さは少しずつ延ばす
+    let r=null,fb=null;
+    const stepLen=(th+2)/UY;
+    for(let len=base;len<=Math.max(base,roomLen)+0.1&&!r;len+=stepLen){
+      for(const sg of [1,-1]){const e=eval1(sg,len);if(!fb)fb=e;if(!e.bad){r=e;break}}
+    }
+    if(!r){r=fb;const l=Math.max(-PAD+1,Math.min(W+PAD-1-tw,r.left));r.left=l}
     placed.push({x:r.left,y:r.y,w:tw});
     if(it.isHead)arrows.push(`<line x1="${f2(r.Fx)}" y1="${f2(r.Fy)}" x2="${f2(it.Px)}" y2="${f2(it.Py)}" stroke="${it.col}" stroke-width="${f2(it.sw)}" marker-end="url(#${it.type==='split'?'hs':'hm'}_h)"/>`);
     else arrows.push(`<line x1="${f2(it.Px)}" y1="${f2(it.Py)}" x2="${f2(r.Fx)}" y2="${f2(r.Fy)}" stroke="${it.col}" stroke-width="${f2(it.sw)}"/>`);
