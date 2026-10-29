@@ -174,7 +174,7 @@ const SCHEMA = [
     {k:'date.era',l:'年の表記',t:'sel',opts:[['seireki','西暦'],['wareki','和暦']]},
     {k:'date.prec',l:'どこまで表示',t:'sel',opts:[['y','年のみ'],['ym','年月まで'],['ymd','年月日まで']]},
     {k:'date.style',l:'書き方',t:'sel',opts:[['kanji','1982年7月'],['dot','1982.7']]},
-    {k:'flag.show',l:'除外・注意の印をボックスに表示',t:'bool'},
+    {k:'flag.show',l:'注意(除外・シートなし等)の目印を表示(全体)',t:'bool'},
   ]},
   {g:'凡例(枠)', items:[
     {k:'leg.show',l:'凡例を表示',t:'bool'},
@@ -878,18 +878,22 @@ function bodySvg(L,y0,y1,sfx,hl,pi){
     o.push(`<text font-size="${f2(fs)}" fill="${S['own.color']}" font-family="${ff}">${tx}</text>`);
   });
   // ボックス
+  const badges=[];
   D.boxes.forEach(b=>{
     if(b._y+1<=y0||b._y>=y1)return;
     const t=!!b.target, pre=t?'tgt.':'box.';
     const x=b._x*CW,y=b._y*RH,w=2*CW,h=RH,sw=S[pre+'sw']*PT;
-    o.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${w}" height="${f2(h)}" fill="${S[pre+'fill']}" stroke="${S[pre+'stroke']}" stroke-width="${f2(sw)}"/>`);
+    const fl=!!(b.memo&&S['flag.show']);
+    o.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${w}" height="${f2(h)}" fill="${fl&&!t?'#FFE9E9':S[pre+'fill']}" stroke="${fl?'#D40000':S[pre+'stroke']}" stroke-width="${f2(fl?Math.max(sw,1.6*PT):sw)}"/>`);
     let bfs=S[pre+'fs']*PT;{let bw=0;for(const ch of String(b.no))bw+=charW(ch,bfs);if(bw>w-6)bfs=bfs*(w-6)/bw}
-    o.push(`<text x="${f2(x+w/2)}" y="${f2(y+(b.memo&&S['flag.show']?h*0.4:h/2))}" text-anchor="middle" dominant-baseline="central" font-size="${f2(bfs)}" fill="${S[pre+'text']}" font-family="${ff}">${esc(b.no)}</text>`);
-    if(b.memo&&S['flag.show'])o.push(`<text x="${f2(x+w/2)}" y="${f2(y+h-3)}" text-anchor="middle" font-size="${f2(5.5*PT)}" fill="#C00000" font-family="${ff}">${esc(b.memo)}</text>`);
+    o.push(`<text x="${f2(x+w/2)}" y="${f2(y+h/2)}" text-anchor="middle" dominant-baseline="central" font-size="${f2(bfs)}" fill="${S[pre+'text']}" font-family="${ff}">${esc(b.no)}</text>`);
+    if(fl){const bf=8*PT;let bw=8;for(const ch of String(b.memo))bw+=charW(ch,bf);
+      badges.push(`<rect x="${f2(x)}" y="${f2(y-9)}" width="${f2(bw)}" height="13" rx="2" fill="#D40000"/><text x="${f2(x+4)}" y="${f2(y-2.5)}" dominant-baseline="central" font-size="${f2(bf)}" font-weight="bold" fill="#fff" font-family="${ff}">${esc(b.memo)}</text>`)}
     if(b.use){
       o.push(`<text x="${f2(x-3)}" y="${f2(y+h-3)}" text-anchor="end" font-size="${f2(S['use.fs']*PT)}" fill="${S['use.color']}" font-family="${ff}">${esc(b.use)}</text>`);
     }
   });
+  o.push(badges.join(''));
   return o.join('');
 }
 
