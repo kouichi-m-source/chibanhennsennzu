@@ -837,8 +837,10 @@ function planPages(L){
 
 const isRound=()=>S['design.style']!=='excel';
 // 丸いデザインでは、合筆の矢印は消える側ボックスの右辺中央から出し、分筆の矢印は新設ボックスの左辺中央へ入れる
-const tailY=a=>isRound()&&a.type==='merge'?a._y1-0.5:a._y1;
-const headY=a=>isRound()&&a.type==='split'?a._y2+0.5:a._y2;
+// 時間軸の線(系統線)も、丸いデザインではボックスの高さの中央を通してボックスの左右の辺につなぐ
+const laneOff=()=>isRound()?-0.5:0;
+const tailY=a=>isRound()?a._y1-0.5:a._y1;
+const headY=a=>isRound()?(a.type==='split'?a._y2+0.5:a._y2-0.5):a._y2;
 function arrowSvg(a,sfx,y0,y1){
   const col=S[a.type==='split'?'split.color':'merge.color'];
   const sw=S[a.type==='split'?'split.sw':'merge.sw']*PT;
@@ -865,7 +867,7 @@ function bodySvg(L,y0,y1,sfx,hl,pi){
   // 系統線
   D.lines.forEach(l=>{
     if(l._y<=y0||l._y>y1)return;
-    o.push(`<line x1="${f2(l._x1*CW)}" y1="${f2(l._y*RH)}" x2="${f2(l._x2*CW)}" y2="${f2(l._y*RH)}" stroke="${S['lane.color']}" stroke-width="${f2(S['lane.sw']*PT)}"/>`);
+    o.push(`<line x1="${f2(l._x1*CW)}" y1="${f2((l._y+laneOff())*RH)}" x2="${f2(l._x2*CW)}" y2="${f2((l._y+laneOff())*RH)}" stroke="${S['lane.color']}" stroke-width="${f2(S['lane.sw']*PT)}"/>`);
   });
   // 矢印
   D.arrows.forEach(a=>{
