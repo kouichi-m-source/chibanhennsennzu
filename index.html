@@ -152,7 +152,7 @@ const DEFAULT_S = {
   'grid.show':true,'grid.color':'#D9D9D9','grid.sw':1.5,'grid.dash':'6 4',
   'cont.show':true,'cont.fs':7,'cont.len':2.5,
   'ttl.frame':false,'ttl.w':0,'ttl.h':2.6,'ttl.stroke':'#000000','ttl.sw':0.75,
-  'date.era':'seireki','date.prec':'ym','date.style':'kanji','flag.show':true,'leg.frame':true,'leg.w':15,'leg.h':2.6,'leg.stroke':'#000000','leg.sw':0.75,
+  'design.style':'round','date.era':'seireki','date.prec':'ym','date.style':'kanji','flag.show':true,'leg.frame':true,'leg.w':15,'leg.h':2.6,'leg.stroke':'#000000','leg.sw':0.75,
   nearRows:8
 };
 
@@ -169,6 +169,9 @@ const SCHEMA = [
     {k:'ttl.h',l:'枠の高さ(行数、最大2.9)',t:'num',step:0.1},
     {k:'ttl.stroke',l:'枠線の色',t:'color'},
     {k:'ttl.sw',l:'枠線の太さ(pt)',t:'num',step:0.25},
+  ]},
+  {g:'デザイン', items:[
+    {k:'design.style',l:'図の形',t:'sel',opts:[['round','丸いボックス・矢印をボックスの縁につなぐ'],['excel','Excel風(従来)']]},
   ]},
   {g:'所有者の日付表記', items:[
     {k:'date.era',l:'年の表記',t:'sel',opts:[['seireki','西暦'],['wareki','和暦']]},
@@ -832,11 +835,15 @@ function planPages(L){
   return {P,m,k,pages,Wc,Hc,G};
 }
 
+const isRound=()=>S['design.style']!=='excel';
+// 丸いデザインでは、合筆の矢印は消える側ボックスの右辺中央から出し、分筆の矢印は新設ボックスの左辺中央へ入れる
+const tailY=a=>isRound()&&a.type==='merge'?a._y1-0.5:a._y1;
+const headY=a=>isRound()&&a.type==='split'?a._y2+0.5:a._y2;
 function arrowSvg(a,sfx,y0,y1){
   const col=S[a.type==='split'?'split.color':'merge.color'];
   const sw=S[a.type==='split'?'split.sw':'merge.sw']*PT;
   const id=(a.type==='split'?'hs':'hm')+sfx;
-  return `<line x1="${f2(a._x1*CW)}" y1="${f2(a._y1*RH)}" x2="${f2(a._x2*CW)}" y2="${f2(a._y2*RH)}" stroke="${col}" stroke-width="${f2(sw)}" marker-end="url(#${id})"/>`;
+  return `<line x1="${f2(a._x1*CW)}" y1="${f2(tailY(a)*RH)}" x2="${f2(a._x2*CW)}" y2="${f2(headY(a)*RH)}" stroke="${col}" stroke-width="${f2(sw)}" marker-end="url(#${id})"/>`;
 }
 function defsSvg(sfx){
   const mk=(id,col)=>`<marker id="${id}${sfx}" viewBox="0 0 10 10" refX="9.5" refY="5" markerUnits="strokeWidth" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker>`;
@@ -884,8 +891,8 @@ function bodySvg(L,y0,y1,sfx,hl,pi){
     const t=!!b.target, pre=t?'tgt.':'box.';
     const x=b._x*CW,y=b._y*RH,w=2*CW,h=RH,sw=S[pre+'sw']*PT;
     const fl=!!(b.memo&&S['flag.show']);
-    o.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${w}" height="${f2(h)}" fill="${fl&&!t?'#FFE9E9':S[pre+'fill']}" stroke="${fl?'#D40000':S[pre+'stroke']}" stroke-width="${f2(fl?Math.max(sw,1.6*PT):sw)}"/>`);
-    let bfs=S[pre+'fs']*PT;{let bw=0;for(const ch of String(b.no))bw+=charW(ch,bfs);if(bw>w-6)bfs=bfs*(w-6)/bw}
+    o.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${w}" height="${f2(h)}" rx="${isRound()?13:0}" fill="${fl&&!t?'#FFE9E9':S[pre+'fill']}" stroke="${fl?'#D40000':S[pre+'stroke']}" stroke-width="${f2(fl?Math.max(sw,1.6*PT):sw)}"/>`);
+    let bfs=S[pre+'fs']*PT;{let bw=0;for(const ch of String(b.no))bw+=charW(ch,bfs);if(bw>w-(isRound()?14:6))bfs=bfs*(w-(isRound()?14:6))/bw}
     o.push(`<text x="${f2(x+w/2)}" y="${f2(y+h/2)}" text-anchor="middle" dominant-baseline="central" font-size="${f2(bfs)}" fill="${S[pre+'text']}" font-family="${ff}">${esc(b.no)}</text>`);
     if(fl){const bf=8*PT;let bw=8;for(const ch of String(b.memo))bw+=charW(ch,bf);
       badges.push(`<rect x="${f2(x)}" y="${f2(y-9)}" width="${f2(bw)}" height="13" rx="2" fill="#D40000"/><text x="${f2(x+4)}" y="${f2(y-2.5)}" dominant-baseline="central" font-size="${f2(bf)}" font-weight="bold" fill="#fff" font-family="${ff}">${esc(b.memo)}</text>`)}
@@ -911,7 +918,7 @@ function tagsSvg(L,plan,i){
     const rows=ownerRows(a);
     const col=S[a.type==='split'?'split.color':'merge.color'];
     const sw=S[a.type==='split'?'split.sw':'merge.sw']*PT;
-    [[0,a._pt,a._x1,a._y1],[1,a._ph,a._x2,a._y2]].forEach(([isHead,pgi,px,py])=>{
+    [[0,a._pt,a._x1,tailY(a)],[1,a._ph,a._x2,headY(a)]].forEach(([isHead,pgi,px,py])=>{
       if(pgi!==i)return;
       const text=isHead?`← ${endName(a,'from')}から(${pageOfRow(rows[0])}枚目)`:`→ ${endName(a,'to')}(${pageOfRow(rows[1])}枚目)`;
       items.push({isHead,Px:px*CW,Py:(py-pg.y0)*RH,col,sw,text,type:a.type});
@@ -979,7 +986,7 @@ function headerSvg(L){
     const cx=[lfx+padx,lfx+padx+cw2];
     const T=(x,y,t)=>`<text x="${f2(x+symW+5)}" y="${f2(y)}" dominant-baseline="central" font-size="${fs}" fill="#000" font-family="${ff}">${t}</text>`;
     // 左列: 現存地番 / 時期・所有者   右列: 分筆 / 合筆
-    o.push(`<rect x="${f2(cx[0])}" y="${f2(ys[0]-RH*0.3)}" width="${f2(symW)}" height="${f2(RH*0.6)}" fill="${S['tgt.fill']}" stroke="${S['tgt.stroke']}" stroke-width="${f2(S['tgt.sw']*PT)}"/>`);
+    o.push(`<rect x="${f2(cx[0])}" y="${f2(ys[0]-RH*0.3)}" width="${f2(symW)}" height="${f2(RH*0.6)}" rx="${isRound()?RH*0.3:0}" fill="${S['tgt.fill']}" stroke="${S['tgt.stroke']}" stroke-width="${f2(S['tgt.sw']*PT)}"/>`);
     o.push(T(cx[0],ys[0],'：現存地番'));
     o.push(`<line x1="${f2(cx[1])}" y1="${f2(ys[0]-RH*0.3)}" x2="${f2(cx[1]+symW)}" y2="${f2(ys[0]+RH*0.3)}" stroke="${S['split.color']}" stroke-width="${f2(S['split.sw']*PT)}" marker-end="url(#hs_h)"/>`);
     o.push(T(cx[1],ys[0],'：分筆'));
