@@ -878,12 +878,15 @@ function bodySvg(L,y0,y1,sfx,hl,pi){
   // ラベル・所有権者
   D.rels.forEach(r=>{
     if(r._y+1<y0||r._y>y1)return;
-    o.push(`<text x="${f2(r._x*CW+2)}" y="${f2((r._y+1)*RH-3)}" font-size="${f2(S['rel.fs']*PT)}" fill="${S['rel.color']}" font-family="${ff}">${esc(r.text)}</text>`);
+    o.push(`<text x="${f2(r._x*CW+2)}" y="${f2((r._y+1+(isRound()&&/分筆/.test(r.text)?-0.5:0))*RH-3)}" font-size="${f2(S['rel.fs']*PT)}" fill="${S['rel.color']}" font-family="${ff}">${esc(r.text)}</text>`);
   });
   D.owners.forEach(w=>{
     if(w._y+w._h<y0||w._y>y1)return;
     const fs=S['own.fs']*PT;
-    const tx=w._lines.map((t,i)=>`<tspan x="${f2(w._x*CW+2.5)}" y="${f2(w._y*RH+3+fs*0.92+i*fs*1.22)}">${esc(t)}</tspan>`).join('');
+    // 丸いデザイン: 系統線が上に移った分、所有者の文字も線のすぐ下へ寄せる(ボックスの真下に重なるものはそのまま)
+    const hitBox=D.boxes.some(b=>Math.abs(b._y-(w._y-1))<0.01&&w._x<b._x+2&&w._x+num(w.w,3)>b._x);
+    const oy=(isRound()&&!hitBox)?-0.5:0;
+    const tx=w._lines.map((t,i)=>`<tspan x="${f2(w._x*CW+2.5)}" y="${f2((w._y+oy)*RH+3+fs*0.92+i*fs*1.22)}">${esc(t)}</tspan>`).join('');
     o.push(`<text font-size="${f2(fs)}" fill="${S['own.color']}" font-family="${ff}">${tx}</text>`);
   });
   // ボックス
@@ -899,7 +902,7 @@ function bodySvg(L,y0,y1,sfx,hl,pi){
     if(fl){const bf=8*PT;let bw=8;for(const ch of String(b.memo))bw+=charW(ch,bf);
       badges.push(`<rect x="${f2(x)}" y="${f2(y-9)}" width="${f2(bw)}" height="13" rx="2" fill="#D40000"/><text x="${f2(x+4)}" y="${f2(y-2.5)}" dominant-baseline="central" font-size="${f2(bf)}" font-weight="bold" fill="#fff" font-family="${ff}">${esc(b.memo)}</text>`)}
     if(b.use){
-      o.push(`<text x="${f2(x-3)}" y="${f2(y+h-3)}" text-anchor="end" font-size="${f2(S['use.fs']*PT)}" fill="${S['use.color']}" font-family="${ff}">${esc(b.use)}</text>`);
+      o.push(`<text x="${f2(x-3)}" y="${f2(y+(isRound()?h/2-3:h-3))}" text-anchor="end" font-size="${f2(S['use.fs']*PT)}" fill="${S['use.color']}" font-family="${ff}">${esc(b.use)}</text>`);
     }
   });
   o.push(badges.join(''));
