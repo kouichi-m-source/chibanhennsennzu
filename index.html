@@ -51,6 +51,18 @@ button.sm{padding:1px 7px;font-size:12px}
 #pick button{display:block;width:100%;text-align:left;border:0;border-radius:4px;padding:5px 8px;background:transparent}
 #pick button:hover{background:#fff3b0}
 #inl{position:fixed;z-index:60;font:inherit;padding:3px 6px;border:2px solid #d4a800;border-radius:4px;background:#fffbe0;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.tbsw{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.tbsw button{padding:3px 9px;font-size:12px;border-radius:14px}
+.tbsw button span{opacity:.65;font-size:11px}
+.tbsw button.on{background:var(--ui-acc);border-color:var(--ui-acc);color:#fff;font-weight:600}
+.tblwrap.data{max-height:calc(100vh - 300px);min-height:200px}
+.tbl.data thead th{position:sticky;top:0;z-index:3;background:#f6f7f9;box-shadow:0 1px 0 var(--ui-line);position:sticky;overflow:hidden}
+.tbl.data th{position:relative}
+.rz{position:absolute;right:0;top:0;bottom:0;width:6px;cursor:col-resize}
+.rz:hover{background:var(--ui-acc)}
+.tbl.data td{overflow:hidden}
+.tbl tr.ghost td{background:#f3f3f3;color:#8a8f98;text-decoration:line-through;font-size:12px;padding:3px 6px}
+.tbl tr.ghost td:last-child{text-decoration:none}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
 .pwrap{margin:0 auto 18px;box-shadow:0 1px 8px rgba(0,0,0,.18);background:#fff;overflow:hidden}
 .page{position:relative;background:#fff;transform-origin:0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1057,6 +1069,7 @@ function normData(d){
   ['boxes','rels','owners','lines','arrows'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
   if(!Array.isArray(d.periods)||d.periods.length<2)d.periods=emptyData().periods;
   if(!Array.isArray(d.groups))d.groups=null;
+  if(!Array.isArray(d.trash))d.trash=[];
   return d;
 }
 function loadState(){
@@ -1260,16 +1273,29 @@ function newRow(id){
     case 'arrows':return {type:'merge',p1:1,dx1:0,y1:my,p2:2,dx2:0,y2:my+2,far:''};
   }
 }
+const DEFW={'boxes.no':110,'boxes.use':110,'boxes.memo':96,'rels.text':96,'owners.text':280,'arrows.type':84,'arrows.far':88,'arrows.from':110,'arrows.to':110,'periods.label':90,'periods.year':70,'periods.era':80,'periods.month':64};
+const colW=(t,c)=>{const k=t.id+'.'+c.k;const u=S.colw&&S.colw[k];if(u>0)return u;if(DEFW[k])return DEFW[k];return c.t==='bool'?60:(c.t==='sel'?84:(c.t==='int'||c.t==='num')?58:100)};
+const trashOf=()=>D.trash||(D.trash=[]);
 function dataHtml(){
   const t=TABLES.find(x=>x.id===tblNow);
-  const sel=TABLES.map(x=>`<option value="${x.id}" ${x.id===tblNow?'selected':''}>${esc(x.name)}(${D[x.id].length})</option>`).join('');
-  let h=`<div class="tools"><label>表 <select id="tsel">${sel}</select></label>
-    <label>タイトル <input type="text" id="ttl" value="${esc(D.title)}" style="width:210px;font:inherit;padding:2px 5px;border:1px solid var(--ui-line);border-radius:4px"></label></div>
+  const ws=t.cols.map(c=>colW(t,c));
+  const total=30+ws.reduce((a,b)=>a+b,0)+80;
+  let h=`<div class="tools" style="margin-top:0"><label style="flex:1;display:flex;align-items:center;gap:6px">タイトル <input type="text" id="ttl" value="${esc(D.title)}" style="flex:1;font:inherit;padding:3px 6px;border:1px solid var(--ui-line);border-radius:4px"></label></div>
+    <div class="tbsw">${TABLES.map(x=>`<button data-tb="${x.id}" class="${x.id===tblNow?'on':''}">${esc(x.name)} <span>${D[x.id].length}</span></button>`).join('')}</div>
     <p class="note">${esc(t.help)}</p>`;
-  h+=`<div class="tblwrap"><table class="tbl"><thead><tr><th>#</th>`;
-  t.cols.forEach(c=>h+=`<th>${esc(c.l)}</th>`);
+  h+=`<div class="tblwrap data"><table class="tbl data" style="table-layout:fixed;width:${total}px"><colgroup><col style="width:30px">${t.cols.map((c,j)=>`<col data-ck="${c.k}" style="width:${ws[j]}px">`).join('')}<col style="width:80px"></colgroup><thead><tr><th>#</th>`;
+  t.cols.forEach(c=>h+=`<th>${esc(c.l)}<i class="rz" data-rz="${c.k}" title="ドラッグで幅を変更"></i></th>`);
   h+=`<th></th></tr></thead><tbody>`;
-  D[t.id].forEach((row,i)=>{
+  const ghosts=trashOf().map((g,k)=>({g,k})).filter(x=>x.g.t===t.id);
+  const ghostRow=({g,k})=>{
+    const sum=t.cols.filter(c=>c.t!=='bool'&&c.t!=='int'&&c.t!=='num'&&c.t!=='sel').map(c=>g.row[c.k]).filter(Boolean).join(' / ')||'(空の行)';
+    return `<tr class="ghost"><td>×</td><td colspan="${t.cols.length}" title="削除済みの行">削除済み: ${esc(sum)}</td><td><button class="sm" data-restore="${k}">復帰</button></td></tr>`;
+  };
+  const live=D[t.id];
+  for(let i=0;i<=live.length;i++){
+    ghosts.filter(x=>Math.min(x.g.at,live.length)===i).forEach(x=>{h+=ghostRow(x)});
+    if(i===live.length)break;
+    const row=live[i];
     h+=`<tr data-row="${i}" class="${S.__sel===t.id+':'+i?'rsel':''}"><td>${i}</td>`;
     t.cols.forEach(c=>{
       const v=row[c.k];
@@ -1280,12 +1306,12 @@ function dataHtml(){
       if(c.t==='bool')h+=`<td><input type="checkbox" data-r="${i}" data-c="${c.k}" ${v?'checked':''}></td>`;
       else if(c.t==='sel')h+=`<td><select data-r="${i}" data-c="${c.k}">${c.opts.map(o=>`<option value="${o[0]}" ${o[0]===v?'selected':''}>${o[1]}</option>`).join('')}</select></td>`;
       else if(c.t==='num'||c.t==='int')h+=`<td class="n"><input type="number" step="${c.t==='int'?1:0.1}" data-r="${i}" data-c="${c.k}" value="${v==null?'':esc(v)}"></td>`;
-      else h+=`<td><input data-r="${i}" data-c="${c.k}" value="${v==null?'':esc(v)}"></td>`;
+      else h+=`<td><input data-r="${i}" data-c="${c.k}" value="${v==null?'':esc(v)}" title="${esc(v==null?'':v)}"></td>`;
     });
     h+=`<td style="white-space:nowrap">${t.special?`<button class="sm" data-ins="${i}" title="この前に挿入">＋</button> `:''}<button class="sm" data-del="${i}" title="削除">×</button></td></tr>`;
-  });
+  }
   h+=`</tbody></table></div>
-   <div class="tools"><button id="tadd">行を追加</button>${t.special?'<button id="tclean">未使用の期間を削除</button>':'<button id="tsort">行の位置で並べ替え</button>'}<button id="tpaste">表計算から貼り付け</button></div>`;
+   <div class="tools"><button id="tadd">行を追加</button>${t.special?'<button id="tclean">未使用の期間を削除</button>':'<button id="tsort">行の位置で並べ替え</button>'}<button id="tpaste">表計算から貼り付け</button>${ghosts.length?`<button id="tpurge">削除済み(${ghosts.length})を完全に消す</button>`:''}</div>`;
   return h;
 }
 function remapPeriods(fn){
@@ -1297,7 +1323,22 @@ function remapPeriods(fn){
 function bindData(){
   const t=TABLES.find(x=>x.id===tblNow);
   const $=id=>document.getElementById(id);
-  $('tsel').onchange=e=>{tblNow=e.target.value;drawPanel()};
+  document.querySelectorAll('#tabbody [data-tb]').forEach(b=>b.onclick=()=>{tblNow=b.dataset.tb;drawPanel()});
+  document.querySelectorAll('#tabbody [data-restore]').forEach(b=>b.onclick=()=>{
+    const k=+b.dataset.restore,g=trashOf().splice(k,1)[0];if(!g)return;
+    D[t.id].splice(Math.min(g.at,D[t.id].length),0,g.row);drawPanel();refresh();
+  });
+  if($('tpurge'))$('tpurge').onclick=()=>{if(confirm('この表の削除済みの行を、完全に消します。元に戻せません。よろしいですか?')){D.trash=trashOf().filter(g=>g.t!==t.id);drawPanel();refresh()}};
+  document.querySelectorAll('#tabbody .rz').forEach(h=>h.onmousedown=e=>{
+    e.preventDefault();e.stopPropagation();
+    const ck=h.dataset.rz,col=document.querySelector(`#tabbody col[data-ck="${ck}"]`),tb=document.querySelector('#tabbody table.data');
+    const x0=e.clientX,w0=col.getBoundingClientRect().width;
+    const mv=ev=>{const w=Math.max(36,Math.round(w0+ev.clientX-x0));col.style.width=w+'px';
+      tb.style.width=(30+80+[...tb.querySelectorAll('col[data-ck]')].reduce((a,c)=>a+parseFloat(c.style.width),0))+'px';};
+    const up=ev=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);
+      const w=Math.max(36,Math.round(w0+ev.clientX-x0));(S.colw||(S.colw={}))[t.id+'.'+ck]=w;persist()};
+    document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+  });
   $('ttl').onchange=e=>{D.title=e.target.value;refresh()};
   document.querySelectorAll('#tabbody [data-r]').forEach(el=>{
     el.onchange=()=>{
@@ -1313,12 +1354,13 @@ function bindData(){
   });
   document.querySelectorAll('#tabbody [data-del]').forEach(b=>b.onclick=()=>{
     const i=+b.dataset.del;
+    if(!confirm(t.special?`${i}番目の期間を削除します。よろしいですか?`:`${i}番の行を削除します。削除後も一覧に残り、「復帰」で戻せます。よろしいですか?`))return;
     if(t.special){
       if(D.periods.length<=3){alert('期間は端の2列+1列以上必要です');return}
       if(i===0||i===D.periods.length-1){alert('「過去」「現在」の列は削除できません');return}
       D.periods.splice(i,1);
       remapPeriods((p,dx)=>p===i?{p:i-1,dx:num(dx)+3}:(p>i?{p:p-1,dx:num(dx)}:{p,dx:num(dx)}));
-    }else D[t.id].splice(i,1);
+    }else{const row=D[t.id].splice(i,1)[0];trashOf().push({t:t.id,at:i,row})}
     drawPanel();refresh();
   });
   document.querySelectorAll('#tabbody [data-ins]').forEach(b=>b.onclick=()=>{
