@@ -44,6 +44,13 @@ button.sm{padding:1px 7px;font-size:12px}
 .tbl td.n input{min-width:44px;text-align:right}
 .tblwrap{max-height:55vh;overflow:auto;border:1px solid var(--ui-line);border-radius:4px;margin-bottom:6px}
 .tbl.look td.n input{min-width:40px;width:46px;padding:3px 2px}.tbl.look input[type=color]{width:34px;height:22px;padding:0;border:1px solid var(--ui-line);background:#fff}.tbl.look td{text-align:center}.tbl.look td.na{background:#f3f4f6}.tbl.look th{font-size:11.5px}
+.tbl tr.rsel td{background:#fff3b0}
+.hit{pointer-events:stroke}
+#pick{position:fixed;z-index:50;background:#fff;border:1px solid var(--ui-line);border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:4px;min-width:200px;max-width:340px;font-size:13px}
+#pick .ph{padding:3px 8px;color:var(--ui-sub);font-size:11.5px}
+#pick button{display:block;width:100%;text-align:left;border:0;border-radius:4px;padding:5px 8px;background:transparent}
+#pick button:hover{background:#fff3b0}
+#inl{position:fixed;z-index:60;font:inherit;padding:3px 6px;border:2px solid #d4a800;border-radius:4px;background:#fffbe0;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
 .pwrap{margin:0 auto 18px;box-shadow:0 1px 8px rgba(0,0,0,.18);background:#fff;overflow:hidden}
 .page{position:relative;background:#fff;transform-origin:0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -63,7 +70,7 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
 @media print{
   .gl,#hint{display:none!important}
   html,body{height:auto;background:#fff}
-  #bar,#panel,dialog{display:none!important}
+  #bar,#panel,dialog,#pick,#inl{display:none!important}
   #app,#wrap,#main{display:block;height:auto;overflow:visible;padding:0}
   .pwrap{width:auto!important;height:auto!important;margin:0!important;box-shadow:none!important;overflow:visible;break-after:page}
   .pwrap:last-child{break-after:auto}
@@ -842,6 +849,8 @@ const isRound=()=>S['design.style']!=='excel';
 const laneOff=()=>isRound()?-0.5:0;
 const tailY=a=>isRound()?a._y1-0.5:a._y1;
 const headY=a=>isRound()?(a.type==='split'?a._y2+0.5:a._y2-0.5):a._y2;
+// 図の要素とデータ行の対応(data-e="表:行番号"、文字は data-f=列名)。右クリックで選択、ダブルクリックで文字修正に使う
+const hitLine=(x1,y1,x2,y2,key)=>`<line class="hit" data-e="${key}" x1="${f2(x1)}" y1="${f2(y1)}" x2="${f2(x2)}" y2="${f2(y2)}" stroke="rgba(0,0,0,0)" stroke-width="10"/>`;
 function arrowSvg(a,sfx,y0,y1){
   const col=S[a.type==='split'?'split.color':'merge.color'];
   const sw=S[a.type==='split'?'split.sw':'merge.sw']*PT;
@@ -866,44 +875,46 @@ function bodySvg(L,y0,y1,sfx,hl,pi){
     }
   }
   // 系統線
-  D.lines.forEach(l=>{
+  D.lines.forEach((l,li)=>{
     if(l._y<=y0||l._y>y1)return;
     o.push(`<line x1="${f2(l._x1*CW)}" y1="${f2((l._y+laneOff())*RH)}" x2="${f2(l._x2*CW)}" y2="${f2((l._y+laneOff())*RH)}" stroke="${S['lane.color']}" stroke-width="${f2(S['lane.sw']*PT)}"/>`);
+    o.push(hitLine(l._x1*CW,(l._y+laneOff())*RH,l._x2*CW,(l._y+laneOff())*RH,'lines:'+li));
   });
   // 矢印
-  D.arrows.forEach(a=>{
+  D.arrows.forEach((a,ai)=>{
     if(S['cont.show']&&a._pt!==a._ph)return;   // ページをまたぐ矢印は、端の近くに短く描く(行き先タグ)
     if(Math.max(a._y1,a._y2)<y0-1||Math.min(a._y1,a._y2)>y1+1)return;
     o.push(arrowSvg(a,sfx,y0,y1));
+    o.push(hitLine(a._x1*CW,tailY(a)*RH,a._x2*CW,headY(a)*RH,'arrows:'+ai));
   });
   // ラベル・所有権者
-  D.rels.forEach(r=>{
+  D.rels.forEach((r,ri)=>{
     if(r._y+1<y0||r._y>y1)return;
-    o.push(`<text x="${f2(r._x*CW+2)}" y="${f2((r._y+1+(isRound()&&/分筆/.test(r.text)?-0.5:0))*RH-3)}" font-size="${f2(S['rel.fs']*PT)}" fill="${S['rel.color']}" font-family="${ff}">${esc(r.text)}</text>`);
+    o.push(`<text data-e="rels:${ri}" data-f="text" x="${f2(r._x*CW+2)}" y="${f2((r._y+1+(isRound()&&/分筆/.test(r.text)?-0.5:0))*RH-3)}" font-size="${f2(S['rel.fs']*PT)}" fill="${S['rel.color']}" font-family="${ff}">${esc(r.text)}</text>`);
   });
-  D.owners.forEach(w=>{
+  D.owners.forEach((w,wi)=>{
     if(w._y+w._h<y0||w._y>y1)return;
     const fs=S['own.fs']*PT;
     // 丸いデザイン: 系統線が上に移った分、所有者の文字も線のすぐ下へ寄せる(ボックスの真下に重なるものはそのまま)
     const hitBox=D.boxes.some(b=>Math.abs(b._y-(w._y-1))<0.01&&w._x<b._x+2&&w._x+num(w.w,3)>b._x);
     const oy=(isRound()&&!hitBox)?-0.5:0;
     const tx=w._lines.map((t,i)=>`<tspan x="${f2(w._x*CW+2.5)}" y="${f2((w._y+oy)*RH+3+fs*0.92+i*fs*1.22)}">${esc(t)}</tspan>`).join('');
-    o.push(`<text font-size="${f2(fs)}" fill="${S['own.color']}" font-family="${ff}">${tx}</text>`);
+    o.push(`<text data-e="owners:${wi}" data-f="text" font-size="${f2(fs)}" fill="${S['own.color']}" font-family="${ff}">${tx}</text>`);
   });
   // ボックス
   const badges=[];
-  D.boxes.forEach(b=>{
+  D.boxes.forEach((b,bi)=>{
     if(b._y+1<=y0||b._y>=y1)return;
     const t=!!b.target, pre=t?'tgt.':'box.';
     const x=b._x*CW,y=b._y*RH,w=2*CW,h=RH,sw=S[pre+'sw']*PT;
     const fl=!!(b.memo&&S['flag.show']);
-    o.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${w}" height="${f2(h)}" rx="${isRound()?13:0}" fill="${fl&&!t?'#FFE9E9':S[pre+'fill']}" stroke="${fl?'#D40000':S[pre+'stroke']}" stroke-width="${f2(fl?Math.max(sw,1.6*PT):sw)}"/>`);
+    o.push(`<rect data-e="boxes:${bi}" x="${f2(x)}" y="${f2(y)}" width="${w}" height="${f2(h)}" rx="${isRound()?13:0}" fill="${fl&&!t?'#FFE9E9':S[pre+'fill']}" stroke="${fl?'#D40000':S[pre+'stroke']}" stroke-width="${f2(fl?Math.max(sw,1.6*PT):sw)}"/>`);
     let bfs=S[pre+'fs']*PT;{let bw=0;for(const ch of String(b.no))bw+=charW(ch,bfs);if(bw>w-(isRound()?14:6))bfs=bfs*(w-(isRound()?14:6))/bw}
-    o.push(`<text x="${f2(x+w/2)}" y="${f2(y+h/2)}" text-anchor="middle" dominant-baseline="central" font-size="${f2(bfs)}" fill="${S[pre+'text']}" font-family="${ff}">${esc(b.no)}</text>`);
+    o.push(`<text data-e="boxes:${bi}" data-f="no" x="${f2(x+w/2)}" y="${f2(y+h/2)}" text-anchor="middle" dominant-baseline="central" font-size="${f2(bfs)}" fill="${S[pre+'text']}" font-family="${ff}">${esc(b.no)}</text>`);
     if(fl){const bf=8*PT;let bw=8;for(const ch of String(b.memo))bw+=charW(ch,bf);
-      badges.push(`<rect x="${f2(x)}" y="${f2(y-9)}" width="${f2(bw)}" height="13" rx="2" fill="#D40000"/><text x="${f2(x+4)}" y="${f2(y-2.5)}" dominant-baseline="central" font-size="${f2(bf)}" font-weight="bold" fill="#fff" font-family="${ff}">${esc(b.memo)}</text>`)}
+      badges.push(`<rect x="${f2(x)}" y="${f2(y-9)}" width="${f2(bw)}" height="13" rx="2" fill="#D40000"/><text data-e="boxes:${bi}" data-f="memo" x="${f2(x+4)}" y="${f2(y-2.5)}" dominant-baseline="central" font-size="${f2(bf)}" font-weight="bold" fill="#fff" font-family="${ff}">${esc(b.memo)}</text>`)}
     if(b.use){
-      o.push(`<text x="${f2(x-3)}" y="${f2(y+(isRound()?h/2-3:h-3))}" text-anchor="end" font-size="${f2(S['use.fs']*PT)}" fill="${S['use.color']}" font-family="${ff}">${esc(b.use)}</text>`);
+      o.push(`<text data-e="boxes:${bi}" data-f="use" x="${f2(x-3)}" y="${f2(y+(isRound()?h/2-3:h-3))}" text-anchor="end" font-size="${f2(S['use.fs']*PT)}" fill="${S['use.color']}" font-family="${ff}">${esc(b.use)}</text>`);
     }
   });
   o.push(badges.join(''));
@@ -1082,6 +1093,7 @@ function render(){
       </div>
     </div>`).join('');
   mainEl.scrollTop=sc;
+  applySel(false);
   document.getElementById('zoomv').textContent=Math.round(z*100)+'%';
   document.getElementById('zoom').value=Math.round(z*100);
   document.getElementById('pctBox').style.display=S.scaleMode==='pct'?'':'none';
@@ -1258,7 +1270,7 @@ function dataHtml(){
   t.cols.forEach(c=>h+=`<th>${esc(c.l)}</th>`);
   h+=`<th></th></tr></thead><tbody>`;
   D[t.id].forEach((row,i)=>{
-    h+=`<tr><td>${i}</td>`;
+    h+=`<tr data-row="${i}" class="${S.__sel===t.id+':'+i?'rsel':''}"><td>${i}</td>`;
     t.cols.forEach(c=>{
       const v=row[c.k];
       if(t.special&&c.k==='label'){
@@ -1294,6 +1306,10 @@ function bindData(){
       if(c.t==='num'||c.t==='int')v=el.value===''?0:num(el.value);
       row[c.k]=v;refresh();
     };
+  });
+  document.querySelectorAll('#tabbody tr[data-row]').forEach(tr=>{
+    const go=()=>{if(!t.special)selectFromRow(t.id,+tr.dataset.row)};
+    tr.addEventListener('focusin',go);tr.addEventListener('click',go);
   });
   document.querySelectorAll('#tabbody [data-del]').forEach(b=>b.onclick=()=>{
     const i=+b.dataset.del;
@@ -1428,6 +1444,102 @@ function helpHtml(){
   入力内容と書式は、このブラウザに自動保存されます。別のパソコンに移すときや控えには、上の「保存」でJSONファイルに書き出してください。</p>`;
 }
 
+/* ===================== 図とデータの連結(右クリックで選択 / 行を選ぶと図が光る / ダブルクリックで文字修正) ===================== */
+const KIND={boxes:'ボックス',rels:'ラベル',owners:'所有者',lines:'系統線',arrows:'矢印'};
+function selLabel(key){
+  const [tb,i]=key.split(':');const e=D[tb]&&D[tb][+i];if(!e)return key;
+  if(tb==='boxes')return `ボックス「${e.no||''}」`+(e.use?`(地目 ${e.use})`:'');
+  if(tb==='rels')return `ラベル「${e.text||''}」`;
+  if(tb==='owners')return `所有者「${String(e.text||'').slice(0,18)}」`;
+  if(tb==='arrows')return `${e.type==='split'?'分筆':'合筆'}の矢印`;
+  return `系統線(行 ${e.y})`;
+}
+function applySel(scroll){
+  document.querySelectorAll('.selgl').forEach(n=>n.remove());
+  const key=S.__sel;if(!key)return;
+  let first=null;
+  document.querySelectorAll(`[data-e="${key}"]`).forEach(el=>{
+    let bb;try{bb=el.getBBox()}catch(e){return}
+    const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    r.setAttribute('class','gl selgl');r.setAttribute('x',bb.x-4);r.setAttribute('y',bb.y-4);r.setAttribute('width',bb.width+8);r.setAttribute('height',bb.height+8);
+    r.setAttribute('rx',4);r.setAttribute('fill','#ffd400');r.setAttribute('fill-opacity','0.5');r.setAttribute('pointer-events','none');
+    el.parentNode.insertBefore(r,el);
+    if(!first)first=r;
+  });
+  if(scroll&&first)first.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});
+}
+function markRow(){
+  document.querySelectorAll('#tabbody tr.rsel').forEach(r=>r.classList.remove('rsel'));
+  if(!S.__sel||tabNow!=='data')return null;
+  const [tb,i]=S.__sel.split(':');if(tb!==tblNow)return null;
+  const tr=document.querySelector(`#tabbody tr[data-row="${i}"]`);
+  if(tr)tr.classList.add('rsel');
+  return tr;
+}
+function selectFromDiagram(key){          // A: 図 → 表の行
+  S.__sel=key;const [tb]=key.split(':');
+  tblNow=tb;tabNow='data';
+  document.getElementById('panel').classList.remove('hide');
+  drawPanel();
+  const tr=markRow();if(tr)tr.scrollIntoView({block:'center',behavior:'smooth'});
+  applySel(false);
+}
+function selectFromRow(tb,i){             // B: 表の行 → 図
+  S.__sel=tb+':'+i;markRow();applySel(true);
+}
+function closePick(){const p=document.getElementById('pick');if(p)p.remove()}
+function pickItemHtml(key){return `<button data-pk="${key}">${esc(selLabel(key))}</button>`}   // 一覧の見た目はここと #pick のCSSで変える
+function showPick(keys,x,y){
+  closePick();
+  const d=document.createElement('div');d.id='pick';
+  d.innerHTML=`<div class="ph">重なっている要素を選んでください</div>`+keys.map(pickItemHtml).join('');
+  document.body.appendChild(d);
+  const w=d.offsetWidth,h=d.offsetHeight;
+  d.style.left=Math.max(4,Math.min(x,innerWidth-w-4))+'px';d.style.top=Math.max(4,Math.min(y,innerHeight-h-4))+'px';
+  d.querySelectorAll('[data-pk]').forEach(b=>{
+    b.onmouseenter=()=>{S.__sel=b.dataset.pk;applySel(false)};
+    b.onclick=()=>{closePick();selectFromDiagram(b.dataset.pk)};
+  });
+}
+function hitKeys(x,y,needField){
+  const keys=[],seen=new Set();
+  const add=(el)=>{const k=el.getAttribute('data-e');if(!k)return;if(needField&&!el.getAttribute('data-f'))return;
+    const id=needField?k+'|'+el.getAttribute('data-f'):k;if(!seen.has(id)){seen.add(id);keys.push({key:k,f:el.getAttribute('data-f'),el})}};
+  document.elementsFromPoint(x,y).forEach(el=>{if(el.closest('#pages')&&el.hasAttribute&&el.hasAttribute('data-e'))add(el)});
+  document.querySelectorAll('#pages [data-e]:not(.hit)').forEach(el=>{
+    const b=el.getBoundingClientRect();
+    if(x>=b.left-3&&x<=b.right+3&&y>=b.top-3&&y<=b.bottom+3)add(el);
+  });
+  return keys;
+}
+function openInline(h,x,y){
+  const old=document.getElementById('inl');if(old)old.remove();
+  const [tb,i]=h.key.split(':');const row=D[tb][+i];if(!row)return;
+  const inp=document.createElement('input');inp.id='inl';inp.value=row[h.f]==null?'':row[h.f];
+  const b=h.el.getBoundingClientRect();
+  inp.style.left=Math.max(4,Math.min(b.left-6,innerWidth-250))+'px';inp.style.top=Math.max(4,b.top-6)+'px';inp.style.width=Math.max(140,b.width+30)+'px';
+  document.body.appendChild(inp);inp.focus();inp.select();
+  let done=false;
+  const fin=ok=>{if(done)return;done=true;if(ok&&inp.value!==String(row[h.f]==null?'':row[h.f])){row[h.f]=inp.value;S.__sel=h.key;refresh();if(tabNow==='data')drawPanel()}inp.remove()};
+  inp.onkeydown=e=>{if(e.key==='Enter')fin(true);else if(e.key==='Escape')fin(false)};
+  inp.onblur=()=>fin(true);
+}
+function bindDiagram(){
+  const pages=document.getElementById('pages');
+  pages.oncontextmenu=e=>{
+    e.preventDefault();
+    const hs=hitKeys(e.clientX,e.clientY,false);
+    if(!hs.length){closePick();if(S.__sel){S.__sel=null;applySel();markRow()}return}
+    if(hs.length===1){closePick();selectFromDiagram(hs[0].key)}
+    else showPick(hs.map(h=>h.key),e.clientX,e.clientY);
+  };
+  pages.ondblclick=e=>{
+    const hs=hitKeys(e.clientX,e.clientY,true);
+    if(hs.length){e.preventDefault();openInline(hs[0],e.clientX,e.clientY)}
+  };
+  document.addEventListener('mousedown',e=>{if(!e.target.closest('#pick'))closePick()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closePick()});
+}
 function drawPanel(){
   const b=document.getElementById('tabbody');
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===tabNow));
@@ -1439,7 +1551,7 @@ function drawPanel(){
 }
 
 if(typeof document!=='undefined'&&document.getElementById('app')){
-  loadState();bindBar();drawPanel();render();
+  loadState();bindBar();drawPanel();render();bindDiagram();
   window.addEventListener('resize',()=>{if(zoomUser==null)render()});
 }
 </script>
