@@ -22,7 +22,7 @@ button.sm{padding:1px 7px;font-size:12px}
 .sp{flex:1}
 #wrap{flex:1;display:flex;min-height:0}
 #main{flex:1;overflow:auto;padding:18px;min-width:0}
-#panel{width:420px;max-width:46vw;background:#fff;border-left:1px solid var(--ui-line);display:flex;flex-direction:column;min-height:0}
+#panel{width:var(--pw,420px);max-width:80vw;background:#fff;border-left:1px solid var(--ui-line);display:flex;flex-direction:column;min-height:0}
 #panel.hide{display:none}
 #tabs{display:flex;border-bottom:1px solid var(--ui-line)}
 #tabs button{flex:1;border:0;border-radius:0;padding:9px 4px;background:#fafbfc;border-bottom:2px solid transparent}
@@ -45,6 +45,17 @@ button.sm{padding:1px 7px;font-size:12px}
 .tblwrap{max-height:55vh;overflow:auto;border:1px solid var(--ui-line);border-radius:4px;margin-bottom:6px}
 .tbl.look td.n input{min-width:40px;width:46px;padding:3px 2px}.tbl.look input[type=color]{width:34px;height:22px;padding:0;border:1px solid var(--ui-line);background:#fff}.tbl.look td{text-align:center}.tbl.look td.na{background:#f3f4f6}.tbl.look th{font-size:11.5px}
 .tbl tr.rsel td{background:#fff3b0}
+.tbl.data th.hd0,.tbl.data td.hd0{position:sticky;left:0;z-index:2;background:#e9edf3;text-align:center;cursor:pointer;color:#445;font-weight:600;user-select:none;box-shadow:1px 0 0 var(--ui-line)}
+.tbl.data thead th.hd0{z-index:5}
+.tbl.data td.hd0:hover{background:#cfe0fb}
+.tbl.data tr.rsel td.hd0{background:#ffd400}
+.tbl.data tr.ghost td:first-child{position:sticky;left:0;z-index:2;background:#e9e9e9}
+#panel{position:relative}
+#pgrip{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:20}
+#pgrip:hover,#pgrip.on{background:rgba(43,91,168,.35)}
+.zctl{display:inline-flex;align-items:center;gap:2px}
+.zctl button{padding:0 7px;line-height:1.5}
+.zctl input[type=number]{width:58px;font:inherit;padding:2px 4px}
 .hit{pointer-events:stroke}
 #pick{position:fixed;z-index:50;background:#fff;border:1px solid var(--ui-line);border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:4px;min-width:200px;max-width:340px;font-size:13px}
 #pick .ph{padding:3px 8px;color:var(--ui-sub);font-size:11.5px}
@@ -55,8 +66,8 @@ button.sm{padding:1px 7px;font-size:12px}
 .dtab>*{flex:none}
 .dtab>.tblwrap.data{flex:1 1 0;min-height:120px;max-height:none;margin-bottom:6px}
 .dtab>.note{max-height:5em;overflow:auto}
-body.pop{margin:0;overflow:hidden}
-body.pop #panel{width:100vw;max-width:none;height:100vh;border:0}
+body.pop{margin:0;overflow:hidden;background:#fff}
+body.pop #popbody{height:100vh;padding:10px}
 .tbsw{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
 .tbsw button{padding:3px 9px;font-size:12px;border-radius:14px}
 .tbsw button span{opacity:.65;font-size:11px}
@@ -111,7 +122,7 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
     <label id="pctBox">倍率<input type="number" id="pct" min="20" max="400" step="5">%</label>
     <label>余白<input type="number" id="margin" min="0" max="40" step="1">mm</label>
     <span class="sp"></span>
-    <label>表示<input type="range" id="zoom" min="25" max="200" step="5" style="width:110px"><span id="zoomv">100%</span></label>
+    <label class="zctl">表示 <button id="zdn" title="20%下げる">－</button><input type="number" id="zoomn" min="20" max="400" step="20" title="倍率(%)を直接入力"><span>%</span><button id="zup" title="20%上げる">＋</button><input type="range" id="zoom" min="20" max="400" step="5" style="width:110px"><span id="zoomv" hidden>100%</span></label>
     <button id="btnPanel">設定・データ</button>
     <button id="btnSave">保存</button>
     <button id="btnLoad">読込</button>
@@ -122,13 +133,12 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
   </div>
   <div id="wrap">
     <div id="main"><div id="hint"></div><div id="pages"></div></div>
-    <div id="panel">
+    <div id="panel"><div id="pgrip" title="ドラッグで右枠の幅を変更(ダブルクリックで初期幅)"></div>
       <div id="tabs">
         <button data-t="set" class="on">設定</button>
         <button data-t="data">データ</button>
         <button data-t="grp">グループ</button>
         <button data-t="help">使い方</button>
-        <button id="popBtn" style="flex:none;padding:0 8px" title="データ・設定のパネルを別ウィンドウで開く">別窓</button>
       </div>
       <div id="tabbody"></div>
     </div>
@@ -1069,31 +1079,10 @@ function pageSvg(L,plan,i){
 
 /* ===================== UI ===================== */
 let zoomUser=null, tabNow='set';
-let PDOC=(typeof document!=='undefined')?document:null;     // パネルが入っているウィンドウ(別ウィンドウに出すと切り替わる)
+const PDOC=(typeof document!=='undefined')?document:null;
 const panelEl=(typeof document!=='undefined'&&document.getElementById('panel'))||null;
-const pconfirm=m=>(PDOC&&PDOC.defaultView?PDOC.defaultView:window).confirm(m);
-const palert=m=>(PDOC&&PDOC.defaultView?PDOC.defaultView:window).alert(m);
-let popWin=null;
-function updPopBtn(){const b=PDOC.getElementById('popBtn');if(b)b.textContent=PDOC===document?'別窓':'戻す'}
-function togglePop(){
-  if(PDOC!==document){if(popWin&&!popWin.closed)popWin.close();else backFromPop();return}
-  const w=window.open('','chibanData','width=1180,height=880');
-  if(!w){palert('ポップアップがブロックされました。ブラウザの設定で、このページのポップアップを許可してください。');return}
-  popWin=w;
-  w.document.open();w.document.write('<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>データ</title></head><body class="pop"></body></html>');w.document.close();
-  document.querySelectorAll('head style').forEach(s=>{if(s.id==='pagestyle')return;const n=w.document.createElement('style');n.textContent=s.textContent;w.document.head.appendChild(n)});
-  w.document.body.appendChild(w.document.adoptNode(panelEl));
-  PDOC=w.document;panelEl.classList.remove('hide');
-  w.addEventListener('pagehide',backFromPop);
-  const iv=setInterval(()=>{if(!popWin||popWin.closed){clearInterval(iv);backFromPop()}},800);
-  zoomUser=null;drawPanel();render();
-}
-function backFromPop(){
-  if(PDOC===document)return;
-  PDOC=document;popWin=null;
-  document.getElementById('wrap').appendChild(panelEl);
-  drawPanel();zoomUser=null;render();
-}
+const pconfirm=m=>confirm(m);
+const palert=m=>alert(m);
 const STORE_KEY='chibanHensenzu.v2';
 function emptyData(){return structuredClone(DEFAULT_DATA)}
 function normData(d){
@@ -1141,6 +1130,7 @@ function render(){
   applySel(false);
   document.getElementById('zoomv').textContent=Math.round(z*100)+'%';
   document.getElementById('zoom').value=Math.round(z*100);
+  {const zn=document.getElementById('zoomn');if(zn&&document.activeElement!==zn)zn.value=Math.round(z*100)}
   document.getElementById('pctBox').style.display=S.scaleMode==='pct'?'':'none';
   const info=PDOC.getElementById('pinfo');
   if(info)info.textContent=`${n}枚 / 倍率 ${Math.round(plan.k*100)}% / 本体 ${L.maxY-HDR} 行`;
@@ -1151,7 +1141,11 @@ function currentZoom(P){
   const pagePx=P.w/MMPX;
   return Math.max(0.25,Math.min(1,avail/pagePx));
 }
-function refresh(){render();persist()}
+function refresh(skip){
+  render();persist();
+  if(popViews.size)refreshPops(skip);
+  if(skip&&skip.id!=='tabbody'&&tabNow==='data'&&typeof drawPanel==='function')drawPanel();
+}
 
 function bindBar(){
   const $=id=>document.getElementById(id);
@@ -1161,6 +1155,23 @@ function bindBar(){
   $('pct').onchange=e=>{S.pct=num(e.target.value,100);refresh()};
   $('margin').onchange=e=>{S.margin=num(e.target.value,10);refresh()};
   $('zoom').oninput=e=>{zoomUser=num(e.target.value,100);render()};
+  const zset=v=>{zoomUser=Math.max(20,Math.min(400,Math.round(v)));render()};
+  const zcur=()=>Math.round(currentZoom(PAPERS[S.paper]||PAPERS.a4p)*100);
+  $('zoomn').onchange=e=>{const v=num(e.target.value,NaN);if(isNaN(v)){render();return}zset(v)};
+  $('zoomn').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+  $('zup').onclick=()=>zset((Math.floor(zcur()/20+1e-9)+1)*20);
+  $('zdn').onclick=()=>zset((Math.ceil(zcur()/20-1e-9)-1)*20);
+  // 右枠の幅
+  const pg=$('pgrip');
+  const setPW=w=>{S.panelW=Math.round(Math.max(280,Math.min(innerWidth*0.8,w)));panelEl.style.setProperty('--pw',S.panelW+'px')};
+  if(S.panelW)setPW(S.panelW);
+  pg.onmousedown=e=>{
+    e.preventDefault();pg.classList.add('on');
+    const mv=ev=>setPW(innerWidth-ev.clientX);
+    const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);pg.classList.remove('on');persist();if(zoomUser==null)render()};
+    document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+  };
+  pg.ondblclick=()=>{S.panelW=0;panelEl.style.removeProperty('--pw');persist();if(zoomUser==null)render()};
   $('btnPanel').onclick=()=>{panelEl.classList.toggle('hide');zoomUser=null;render()};
   $('btnPrint').onclick=()=>window.print();
   $('btnSave').onclick=()=>{
@@ -1202,7 +1213,6 @@ function bindBar(){
     r.readAsText(f);e.target.value='';
   };
   document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{tabNow=b.dataset.t;drawPanel()});
-  document.getElementById('popBtn').onclick=togglePop;
 }
 
 /* ---- 設定タブ ---- */
@@ -1317,14 +1327,11 @@ function autoColW(t,c){
 const colW=(t,c)=>{const k=t.id+'.'+c.k;const u=S.colw&&S.colw[k];if(u>0)return u;if(DEFW[k])return DEFW[k];
   if(c.t==='bool')return 60;if(c.t==='sel')return 84;if(c.t==='int'||c.t==='num')return 58;return autoColW(t,c)};
 const trashOf=()=>D.trash||(D.trash=[]);
-function dataHtml(){
-  const t=TABLES.find(x=>x.id===tblNow);
+function tableHtml(t,pop){
   const ws=t.cols.map(c=>colW(t,c));
-  const total=30+ws.reduce((a,b)=>a+b,0)+80;
-  let h=`<div class="tools" style="margin-top:0"><label style="flex:1;display:flex;align-items:center;gap:6px">タイトル <input type="text" id="ttl" value="${esc(D.title)}" style="flex:1;font:inherit;padding:3px 6px;border:1px solid var(--ui-line);border-radius:4px"></label></div>
-    <div class="tbsw">${TABLES.map(x=>`<button data-tb="${x.id}" class="${x.id===tblNow?'on':''}">${esc(x.name)} <span>${D[x.id].length}</span></button>`).join('')}</div>
-    <p class="note">${esc(t.help)}</p>`;
-  h+=`<div class="tblwrap data"><table class="tbl data" style="table-layout:fixed;width:${total}px"><colgroup><col style="width:30px">${t.cols.map((c,j)=>`<col data-ck="${c.k}" style="width:${ws[j]}px">`).join('')}<col style="width:80px"></colgroup><thead><tr><th>#</th>`;
+  const total=34+ws.reduce((a,b)=>a+b,0)+80;
+  let h='';
+  h+=`<div class="tblwrap data"><table class="tbl data" style="table-layout:fixed;width:${total}px"><colgroup><col style="width:34px">${t.cols.map((c,j)=>`<col data-ck="${c.k}" style="width:${ws[j]}px">`).join('')}<col style="width:80px"></colgroup><thead><tr><th class="hd0" title="行の取っ手(クリックで行を選択)">#</th>`;
   t.cols.forEach(c=>h+=`<th>${esc(c.l)}<i class="rz" data-rz="${c.k}" title="ドラッグで幅を変更"></i></th>`);
   h+=`<th></th></tr></thead><tbody>`;
   const ghosts=trashOf().map((g,k)=>({g,k})).filter(x=>x.g.t===t.id);
@@ -1337,7 +1344,7 @@ function dataHtml(){
     ghosts.filter(x=>Math.min(x.g.at,live.length)===i).forEach(x=>{h+=ghostRow(x)});
     if(i===live.length)break;
     const row=live[i];
-    h+=`<tr data-row="${i}" class="${S.__sel===t.id+':'+i?'rsel':''}"><td>${i}</td>`;
+    h+=`<tr data-row="${i}" class="${S.__sel===t.id+':'+i?'rsel':''}"><td class="hd0">${i}</td>`;
     t.cols.forEach(c=>{
       const v=row[c.k];
       if(t.special&&c.k==='label'){
@@ -1355,45 +1362,60 @@ function dataHtml(){
    <div class="tools"><button id="tadd">行を追加</button>${t.special?'<button id="tclean">未使用の期間を削除</button>':'<button id="tsort">行の位置で並べ替え</button>'}<button id="tpaste">表計算から貼り付け</button>${ghosts.length?`<button id="tpurge">削除済み(${ghosts.length})を完全に消す</button>`:''}</div>`;
   return h;
 }
+function dataHtml(){
+  const t=TABLES.find(x=>x.id===tblNow);
+  const ws=t.cols.map(c=>colW(t,c));
+  const total=34+ws.reduce((a,b)=>a+b,0)+80;
+  let h=`<div class="tools" style="margin-top:0"><label style="flex:1;display:flex;align-items:center;gap:6px">タイトル <input type="text" id="ttl" value="${esc(D.title)}" style="flex:1;font:inherit;padding:3px 6px;border:1px solid var(--ui-line);border-radius:4px"></label></div>
+    <div class="tbsw">${TABLES.map(x=>`<button data-tb="${x.id}" class="${x.id===tblNow?'on':''}">${esc(x.name)} <span>${D[x.id].length}</span></button>`).join('')}</div>
+    <div class="tools" style="margin:0 0 6px"><button id="tpop" title="この表だけを別のウィンドウに出します">${popViews.has(t.id)?'別窓を前面へ':'この表を別窓で開く'}</button></div>
+    <p class="note">${esc(t.help)}</p>`;
+  h+=tableHtml(t,false);
+  return h;
+}
 function remapPeriods(fn){
   // fn(p) -> 新しいp(期間の追加/削除に伴い、要素の所属期間を付け替える)
   const f=(e,pk,dk)=>{const np=fn(e[pk],e[dk]);e[pk]=np.p;e[dk]=np.dx};
   D.boxes.forEach(e=>f(e,'p','dx'));D.rels.forEach(e=>f(e,'p','dx'));D.owners.forEach(e=>f(e,'p','dx'));
   D.lines.forEach(e=>{f(e,'p1','dx1');f(e,'p2','dx2')});D.arrows.forEach(e=>{f(e,'p1','dx1');f(e,'p2','dx2')});
 }
-function bindData(){
-  const t=TABLES.find(x=>x.id===tblNow);
-  const $=id=>PDOC.getElementById(id);
-  PDOC.querySelectorAll('#tabbody [data-tb]').forEach(b=>b.onclick=()=>{tblNow=b.dataset.tb;drawPanel()});
-  PDOC.querySelectorAll('#tabbody [data-restore]').forEach(b=>b.onclick=()=>{
+function bindData(t,root,isPop){
+  t=t||TABLES.find(x=>x.id===tblNow);root=root||PDOC.getElementById('tabbody');
+  const doc=root.ownerDocument,win=doc.defaultView;
+  const pconfirm=m=>win.confirm(m),palert=m=>win.alert(m);
+  const $=id=>root.querySelector('#'+id);
+  const rf=()=>refresh(root);                       // 値の書き換え(この表は描き直さない)
+  const rd=()=>{redrawTable(t,root);refresh(root)};  // 行の増減など(この表を描き直す)
+  root.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{tblNow=b.dataset.tb;drawPanel()});
+  root.querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>{
     const k=+b.dataset.restore,g=trashOf().splice(k,1)[0];if(!g)return;
-    D[t.id].splice(Math.min(g.at,D[t.id].length),0,g.row);drawPanel();refresh();
+    D[t.id].splice(Math.min(g.at,D[t.id].length),0,g.row);rd();
   });
-  if($('tpurge'))$('tpurge').onclick=()=>{if(pconfirm('この表の削除済みの行を、完全に消します。元に戻せません。よろしいですか?')){D.trash=trashOf().filter(g=>g.t!==t.id);drawPanel();refresh()}};
-  PDOC.querySelectorAll('#tabbody .rz').forEach(h=>h.onmousedown=e=>{
+  if($('tpurge'))$('tpurge').onclick=()=>{if(pconfirm('この表の削除済みの行を、完全に消します。元に戻せません。よろしいですか?')){D.trash=trashOf().filter(g=>g.t!==t.id);rd()}};
+  root.querySelectorAll('.rz').forEach(h=>h.onmousedown=e=>{
     e.preventDefault();e.stopPropagation();
-    const ck=h.dataset.rz,col=PDOC.querySelector(`#tabbody col[data-ck="${ck}"]`),tb=PDOC.querySelector('#tabbody table.data');
+    const ck=h.dataset.rz,col=root.querySelector(`col[data-ck="${ck}"]`),tb=root.querySelector('table.data');
     const x0=e.clientX,w0=col.getBoundingClientRect().width;
     const mv=ev=>{const w=Math.max(36,Math.round(w0+ev.clientX-x0));col.style.width=w+'px';
-      tb.style.width=(30+80+[...tb.querySelectorAll('col[data-ck]')].reduce((a,c)=>a+parseFloat(c.style.width),0))+'px';};
-    const up=ev=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);
+      tb.style.width=(34+80+[...tb.querySelectorAll('col[data-ck]')].reduce((a,c)=>a+parseFloat(c.style.width),0))+'px';};
+    const up=ev=>{doc.removeEventListener('mousemove',mv);doc.removeEventListener('mouseup',up);
       const w=Math.max(36,Math.round(w0+ev.clientX-x0));(S.colw||(S.colw={}))[t.id+'.'+ck]=w;persist()};
-    document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+    doc.addEventListener('mousemove',mv);doc.addEventListener('mouseup',up);
   });
-  $('ttl').onchange=e=>{D.title=e.target.value;refresh()};
-  PDOC.querySelectorAll('#tabbody [data-r]').forEach(el=>{
+  if($('ttl'))$('ttl').onchange=e=>{D.title=e.target.value;rf()};
+  root.querySelectorAll('[data-r]').forEach(el=>{
     el.onchange=()=>{
       const row=D[t.id][+el.dataset.r],c=t.cols.find(c=>c.k===el.dataset.c);
       let v=el.type==='checkbox'?el.checked:el.value;
       if(c.t==='num'||c.t==='int')v=el.value===''?0:num(el.value);
-      row[c.k]=v;refresh();
+      row[c.k]=v;rf();
     };
   });
-  PDOC.querySelectorAll('#tabbody tr[data-row]').forEach(tr=>{
+  root.querySelectorAll('tr[data-row]').forEach(tr=>{
     const go=()=>{if(!t.special)selectFromRow(t.id,+tr.dataset.row)};
     tr.addEventListener('focusin',go);tr.addEventListener('click',go);
   });
-  PDOC.querySelectorAll('#tabbody [data-del]').forEach(b=>b.onclick=()=>{
+  root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
     const i=+b.dataset.del;
     if(!pconfirm(t.special?`${i}番目の期間を削除します。よろしいですか?`:`${i}番の行を削除します。削除後も一覧に残り、「復帰」で戻せます。よろしいですか?`))return;
     if(t.special){
@@ -1402,18 +1424,18 @@ function bindData(){
       D.periods.splice(i,1);
       remapPeriods((p,dx)=>p===i?{p:i-1,dx:num(dx)+3}:(p>i?{p:p-1,dx:num(dx)}:{p,dx:num(dx)}));
     }else{const row=D[t.id].splice(i,1)[0];trashOf().push({t:t.id,at:i,row})}
-    drawPanel();refresh();
+    rd();
   });
-  PDOC.querySelectorAll('#tabbody [data-ins]').forEach(b=>b.onclick=()=>{
+  root.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{
     const i=+b.dataset.ins;if(i===0){palert('「過去」の前には挿入できません');return}
     D.periods.splice(i,0,{era:'',year:'',month:'',kind:'mid'});
     remapPeriods((p,dx)=>p>=i?{p:p+1,dx:num(dx)}:{p,dx:num(dx)});
-    drawPanel();refresh();
+    rd();
   });
   $('tadd').onclick=()=>{
     if(t.special){const i=D.periods.length-1;D.periods.splice(i,0,newRow('periods'));remapPeriods((p,dx)=>p>=i?{p:p+1,dx:num(dx)}:{p,dx:num(dx)})}
     else D[t.id].push(newRow(t.id));
-    drawPanel();refresh();
+    rd();
   };
   if($('tclean'))$('tclean').onclick=()=>{
     const used=new Set();const add=(e,pk,dk)=>{used.add(Math.max(0,Math.min(D.periods.length-1,num(e[pk]))))};
@@ -1424,13 +1446,49 @@ function bindData(){
       if(!used.has(i)){D.periods.splice(i,1);removed++;
         remapPeriods((p,dx)=>p===i?{p:i-1,dx:num(dx)+3}:(p>i?{p:p-1,dx:num(dx)}:{p,dx:num(dx)}));}
     }
-    palert(removed+' 列を削除しました');drawPanel();refresh();
+    palert(removed+' 列を削除しました');rd();
   };
   if($('tsort'))$('tsort').onclick=()=>{
     const key=r=>num(r.y!=null?r.y:r.y1)*1000+3*num(r.p!=null?r.p:r.p1)+num(r.dx!=null?r.dx:r.dx1);
-    D[t.id].sort((a,b)=>key(a)-key(b));drawPanel();refresh();
+    D[t.id].sort((a,b)=>key(a)-key(b));rd();
   };
   $('tpaste').onclick=()=>openPaste(t);
+  if($('tpop'))$('tpop').onclick=()=>openPop(t.id);
+  root.querySelectorAll('tr[data-row]>td:first-child').forEach(td=>td.title='クリックで行を選択(図に反映)');
+}
+
+/* ---- 表単位の別ウィンドウ ---- */
+const popViews=new Map();            // 表id → {win, root}
+function redrawTable(t,root){
+  if(root.id==='tabbody'){drawPanel();return}
+  const sc=root.querySelector('.tblwrap');const st=sc?[sc.scrollTop,sc.scrollLeft]:[0,0];
+  root.innerHTML=popInner(t);bindData(t,root,true);
+  const w=root.querySelector('.tblwrap');if(w){w.scrollTop=st[0];w.scrollLeft=st[1]}
+  markRow();
+}
+function popInner(t){return `<h3 style="margin:0 0 6px;font-size:14px">${esc(D.title||'')} ─ ${esc(t.name)}</h3><p class="note">${esc(t.help)}</p>`+tableHtml(t,true)}
+function openPop(id){
+  const t=TABLES.find(x=>x.id===id);
+  const old=popViews.get(id);
+  if(old&&old.win&&!old.win.closed){old.win.focus();return}
+  const w=window.open('','chiban_pop_'+id,'width=760,height=620');
+  if(!w){alert('別ウィンドウを開けませんでした。ブラウザのポップアップ許可を確認してください。');return}
+  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+  w.document.open();
+  w.document.write(`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>${esc(t.name)} - 地番変遷図</title><style>${css}</style></head><body class="pop"><div id="popbody" class="dtab"></div></body></html>`);
+  w.document.close();
+  const root=w.document.getElementById('popbody');
+  popViews.set(id,{win:w,root});
+  redrawTable(t,root);
+  w.addEventListener('beforeunload',()=>{popViews.delete(id);if(tabNow==='data')drawPanel()});
+  if(tabNow==='data')drawPanel();
+}
+function refreshPops(skip){
+  popViews.forEach((v,id)=>{
+    if(!v.win||v.win.closed){popViews.delete(id);return}
+    if(v.root===skip)return;
+    redrawTable(TABLES.find(x=>x.id===id),v.root);
+  });
 }
 function openPaste(t){
   const dlg=document.getElementById('dlg');
@@ -1552,15 +1610,26 @@ function applySel(scroll){
   if(scroll&&first)first.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});
 }
 function markRow(){
-  PDOC.querySelectorAll('#tabbody tr.rsel').forEach(r=>r.classList.remove('rsel'));
-  if(!S.__sel||tabNow!=='data')return null;
-  const [tb,i]=S.__sel.split(':');if(tb!==tblNow)return null;
-  const tr=PDOC.querySelector(`#tabbody tr[data-row="${i}"]`);
-  if(tr)tr.classList.add('rsel');
-  return tr;
+  const roots=[];
+  if(tabNow==='data')roots.push([PDOC.getElementById('tabbody'),tblNow]);
+  popViews.forEach((v,id)=>{if(v.win&&!v.win.closed)roots.push([v.root,id])});
+  roots.forEach(([r])=>r.querySelectorAll('tr.rsel').forEach(x=>x.classList.remove('rsel')));
+  if(!S.__sel)return null;
+  const [tb,i]=S.__sel.split(':');let first=null;
+  roots.forEach(([r,id])=>{
+    if(id!==tb)return;
+    const tr=r.querySelector(`tr[data-row="${i}"]`);
+    if(tr){tr.classList.add('rsel');if(!first)first=tr}
+  });
+  return first;
 }
 function selectFromDiagram(key){          // A: 図 → 表の行
   S.__sel=key;const [tb]=key.split(':');
+  const pv=popViews.get(tb);
+  if(pv&&pv.win&&!pv.win.closed){
+    const tr=markRow();if(tr)tr.scrollIntoView({block:'center',behavior:'smooth'});
+    applySel(false);return;
+  }
   tblNow=tb;tabNow='data';
   panelEl.classList.remove('hide');
   drawPanel();
@@ -1626,7 +1695,6 @@ function bindDiagram(){
 function drawPanel(){
   const b=PDOC.getElementById('tabbody');
   PDOC.querySelectorAll('#tabs button[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===tabNow));
-  updPopBtn();
   b.className=(tabNow==='data')?'dtab':'';
   if(tabNow==='set'){b.innerHTML=settingsHtml();bindSettings()}
   else if(tabNow==='data'){b.innerHTML=dataHtml();bindData()}
