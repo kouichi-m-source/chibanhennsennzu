@@ -65,7 +65,7 @@ button.sm{padding:1px 7px;font-size:12px}
 .dtab{display:flex!important;flex-direction:column;overflow:hidden!important}
 .dtab>*{flex:none}
 .dtab>.tblwrap.data{flex:1 1 0;min-height:120px;max-height:none;margin-bottom:6px}
-.dtab>.note{max-height:5em;overflow:auto}
+.dtab>.note{max-height:none;overflow:visible}
 body.pop{margin:0;overflow:hidden;background:#fff}
 body.pop #popbody{height:100vh;padding:10px}
 .tbsw{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
@@ -1191,7 +1191,7 @@ function bindBar(){
     r.onload=()=>{try{
       const wb=XLSX.read(new Uint8Array(r.result),{type:'array'});
       const res=importWorkbook(wb,XLSX);
-      D=normData(res.data);zoomUser=null;
+      D=normData(res.data);sortAllRows();zoomUser=null;
       bindBar();drawPanel();refresh();
       const i=res.info;
       $('repBody').innerHTML=`<p>地番シート ${i.sheets} 枚 → 地番 ${i.nodes} 件、年の列 ${i.periods} 本、本体 ${i.rows} 行を作りました。<br>読み飛ばしたシート: ${i.skipped.map(esc).join('、')||'なし'}</p>`+
@@ -1207,7 +1207,7 @@ function bindBar(){
     r.onload=()=>{try{
       const j=JSON.parse(r.result);
       if(!j.data||!j.settings)throw new Error('形式が違います');
-      D=normData(j.data);S=Object.assign({},DEFAULT_S,j.settings);
+      D=normData(j.data);sortAllRows();S=Object.assign({},DEFAULT_S,j.settings);
       bindBar();drawPanel();refresh();
     }catch(err){palert('読み込めませんでした: '+err.message)}};
     r.readAsText(f);e.target.value='';
@@ -1331,6 +1331,8 @@ function tableHtml(t,pop){
   const ws=t.cols.map(c=>colW(t,c));
   const total=34+ws.reduce((a,b)=>a+b,0)+80;
   let h='';
+  const gcount=trashOf().filter(g=>g.t===t.id).length;
+  h+=`<div class="tools tbar" style="margin:0 0 6px">${pop?'':`<button id="tpop" title="この表だけを別のウィンドウに出します">${popViews.has(t.id)?'別窓を前面へ↗':'表を別窓で開く↗'}</button>`}<button id="tadd">行を追加</button>${t.special?'<button id="tclean">未使用の期間を削除</button>':'<button id="tsort" title="図の上から下・左から右の順に、表の行を並べ直します">並びを更新</button>'}<button id="tpaste">表計算から貼り付け</button>${gcount?`<button id="tpurge">削除済み(${gcount})を完全に消す</button>`:''}</div>`;
   h+=`<div class="tblwrap data"><table class="tbl data" style="table-layout:fixed;width:${total}px"><colgroup><col style="width:34px">${t.cols.map((c,j)=>`<col data-ck="${c.k}" style="width:${ws[j]}px">`).join('')}<col style="width:80px"></colgroup><thead><tr><th class="hd0" title="行の取っ手(クリックで行を選択)">#</th>`;
   t.cols.forEach(c=>h+=`<th>${esc(c.l)}<i class="rz" data-rz="${c.k}" title="ドラッグで幅を変更"></i></th>`);
   h+=`<th></th></tr></thead><tbody>`;
@@ -1358,8 +1360,7 @@ function tableHtml(t,pop){
     });
     h+=`<td style="white-space:nowrap">${t.special?`<button class="sm" data-ins="${i}" title="この前に挿入">＋</button> `:''}<button class="sm" data-del="${i}" title="削除">×</button></td></tr>`;
   }
-  h+=`</tbody></table></div>
-   <div class="tools"><button id="tadd">行を追加</button>${t.special?'<button id="tclean">未使用の期間を削除</button>':'<button id="tsort">行の位置で並べ替え</button>'}<button id="tpaste">表計算から貼り付け</button>${ghosts.length?`<button id="tpurge">削除済み(${ghosts.length})を完全に消す</button>`:''}</div>`;
+  h+=`</tbody></table></div>`;
   return h;
 }
 function dataHtml(){
@@ -1368,7 +1369,6 @@ function dataHtml(){
   const total=34+ws.reduce((a,b)=>a+b,0)+80;
   let h=`<div class="tools" style="margin-top:0"><label style="flex:1;display:flex;align-items:center;gap:6px">タイトル <input type="text" id="ttl" value="${esc(D.title)}" style="flex:1;font:inherit;padding:3px 6px;border:1px solid var(--ui-line);border-radius:4px"></label></div>
     <div class="tbsw">${TABLES.map(x=>`<button data-tb="${x.id}" class="${x.id===tblNow?'on':''}">${esc(x.name)} <span>${D[x.id].length}</span></button>`).join('')}</div>
-    <div class="tools" style="margin:0 0 6px"><button id="tpop" title="この表だけを別のウィンドウに出します">${popViews.has(t.id)?'別窓を前面へ':'この表を別窓で開く'}</button></div>
     <p class="note">${esc(t.help)}</p>`;
   h+=tableHtml(t,false);
   return h;
@@ -1379,6 +1379,11 @@ function remapPeriods(fn){
   D.boxes.forEach(e=>f(e,'p','dx'));D.rels.forEach(e=>f(e,'p','dx'));D.owners.forEach(e=>f(e,'p','dx'));
   D.lines.forEach(e=>{f(e,'p1','dx1');f(e,'p2','dx2')});D.arrows.forEach(e=>{f(e,'p1','dx1');f(e,'p2','dx2')});
 }
+function sortRows(id){
+  const key=r=>num(r.y!=null?r.y:r.y1)*1000+3*num(r.p!=null?r.p:r.p1)+num(r.dx!=null?r.dx:r.dx1);
+  D[id].sort((a,b)=>key(a)-key(b));
+}
+const sortAllRows=()=>TABLES.filter(x=>!x.special).forEach(x=>{if(D[x.id])sortRows(x.id)});
 function bindData(t,root,isPop){
   t=t||TABLES.find(x=>x.id===tblNow);root=root||PDOC.getElementById('tabbody');
   const doc=root.ownerDocument,win=doc.defaultView;
@@ -1448,10 +1453,7 @@ function bindData(t,root,isPop){
     }
     palert(removed+' 列を削除しました');rd();
   };
-  if($('tsort'))$('tsort').onclick=()=>{
-    const key=r=>num(r.y!=null?r.y:r.y1)*1000+3*num(r.p!=null?r.p:r.p1)+num(r.dx!=null?r.dx:r.dx1);
-    D[t.id].sort((a,b)=>key(a)-key(b));rd();
-  };
+  if($('tsort'))$('tsort').onclick=()=>{sortRows(t.id);rd()};
   $('tpaste').onclick=()=>openPaste(t);
   if($('tpop'))$('tpop').onclick=()=>openPop(t.id);
   root.querySelectorAll('tr[data-row]>td:first-child').forEach(td=>td.title='クリックで行を選択(図に反映)');
