@@ -1096,14 +1096,15 @@ function normData(d){
 function loadState(){
   D=emptyData();S=Object.assign({},DEFAULT_S);
   try{
+    // 図のデータは保存しない(閉じたら消える)。設定だけ引き継ぐ。以前の版が残したデータは消去する
     const j=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
-    if(j&&j.data&&j.settings){D=normData(j.data);S=Object.assign({},DEFAULT_S,j.settings)}
+    if(j&&j.settings){S=Object.assign({},DEFAULT_S,j.settings);if(j.data){delete j.data;localStorage.setItem(STORE_KEY,JSON.stringify(j))}}
   }catch(e){}
 }
 let saveT=null;
 function persist(){
   clearTimeout(saveT);
-  saveT=setTimeout(()=>{try{localStorage.setItem(STORE_KEY,JSON.stringify({ver:DATA_VER,data:stripTmp(D),settings:cleanS()}))}catch(e){}},300);
+  saveT=setTimeout(()=>{try{localStorage.setItem(STORE_KEY,JSON.stringify({ver:DATA_VER,settings:cleanS()}))}catch(e){}},300);
 }
 function cleanS(){const o={};for(const k in S)if(k.slice(0,2)!=='__')o[k]=S[k];return o}
 function stripTmp(d){return JSON.parse(JSON.stringify(d,(k,v)=>k[0]==='_'?undefined:v))}
@@ -1584,7 +1585,7 @@ function helpHtml(){
   <p class="note"><b>位置の考え方</b><br>
   横位置は「期間(何番目か)+ずれ(セル数)」、縦位置は行(1行=1)です。年表の見出しが0〜8行目で、本体は9行目からです。期間を挿入・削除すると、その右側の要素は自動で移動します。</p>
   <p class="note"><b>保存</b><br>
-  入力内容と書式は、このブラウザに自動保存されます。別のパソコンに移すときや控えには、上の「保存」でJSONファイルに書き出してください。</p>`;
+  <b>編集中のデータは自動保存されません。ページを閉じる・再読み込みすると消えます。</b>続きをするには、閉じる前に上の「保存」でJSONファイルに書き出し、次回「読込」で開いてください。(色・文字サイズ・用紙などの設定だけはこのブラウザに残ります)</p>`;
 }
 
 /* ===================== 図とデータの連結(右クリックで選択 / 行を選ぶと図が光る / ダブルクリックで文字修正) ===================== */
