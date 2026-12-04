@@ -1,4 +1,4 @@
-; 地番変遷図 インストーラー(Inno Setup)。ユーザー単位(管理者権限なし)でインストールする。
+﻿; 地番変遷図 インストーラー(Inno Setup)。ユーザー単位(管理者権限なし)でインストールする。
 ; .chiban は転記表アプリと共有する拡張子。既定のアプリは決めず、「プログラムから開く」で選ぶ運用。
 #define AppName "地番変遷図"
 #define AppExe "ChibanHensen.exe"
@@ -43,7 +43,7 @@ Name: "desktopicon"; Description: "デスクトップにアイコンを作る"; 
 [Registry]
 ; 拡張子 .chiban のアイコン(既定のアプリは設定しない)
 Root: HKCU; Subkey: "Software\Classes\.chiban"; ValueType: none; Flags: uninsdeletekeyifempty
-Root: HKCU; Subkey: "Software\Classes\.chiban\DefaultIcon"; ValueType: string; ValueData: "{userappdata}\ChibanCommon\chiban-file.ico"; Flags: uninsneveruninstall
+Root: HKCU; Subkey: "Software\Classes\.chiban\DefaultIcon"; ValueType: string; ValueData: "{userappdata}\ChibanCommon\chiban-file.ico"
 ; 「プログラムから開く」の候補に出す
 Root: HKCU; Subkey: "Software\Classes\.chiban\OpenWithProgids"; ValueType: string; ValueName: "{#ProgId}"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\{#ProgId}"; ValueType: string; ValueData: "地番データ(地番変遷図で開く)"; Flags: uninsdeletekey
