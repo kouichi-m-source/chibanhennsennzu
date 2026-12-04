@@ -15,6 +15,14 @@ def resource_path(name):
     return p if os.path.exists(p) else os.path.join(os.path.dirname(base), name)
 
 
+def dialog_kind(webview, which):
+    """pywebview の版による違いを吸収する(新: FileDialog.OPEN / 旧: OPEN_DIALOG)。"""
+    fd = getattr(webview, 'FileDialog', None)
+    if fd is not None and hasattr(fd, which):
+        return getattr(fd, which)
+    return getattr(webview, which + '_DIALOG')
+
+
 class Api:
     """JS から呼ばれる。読み書きは「ユーザーが選んだ/起動時に渡されたファイル」だけに限る。"""
 
@@ -57,7 +65,7 @@ class Api:
     def open_file(self):
         try:
             import webview
-            r = self._pick(self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=False, file_types=TYPES))
+            r = self._pick(self._window.create_file_dialog(dialog_kind(webview, 'OPEN'), allow_multiple=False, file_types=TYPES))
             return self._read(r) if r else {'ok': False}
         except Exception as e:                       # noqa: BLE001
             return {'ok': False, 'error': str(e)}
@@ -70,7 +78,7 @@ class Api:
             if not target:
                 import webview
                 nm = name if name.lower().endswith(EXTS) else name + '.chiban'
-                target = self._pick(self._window.create_file_dialog(webview.FileDialog.SAVE, save_filename=nm, file_types=TYPES))
+                target = self._pick(self._window.create_file_dialog(dialog_kind(webview, 'SAVE'), save_filename=nm, file_types=TYPES))
                 if not target:
                     return {'ok': False}
             p = Path(target)
