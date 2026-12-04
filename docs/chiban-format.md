@@ -17,7 +17,7 @@
   "app": "chiban-bundle",
   "ver": 1,
   "meta": { "savedAt": "2026-12-04T02:00:00.000Z" },
-  "common": { "sheets": [ { "name": "3859-7", "rows": [ [セル, セル, …], … ] } ] },
+  "common": { "sheets": [ { "name": "9901-7", "rows": [ [セル, セル, …], … ] } ] },
   "tenki":  { /* 転記表アプリ専用(作業の解析結果など)。変遷図アプリは触らず、そのまま持ち越す */ },
   "hensen": { "ver": 4, "basis": "…", "data": { /* 図 */ }, "settings": { /* 色・用紙など */ } }
 }

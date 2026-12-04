@@ -20,6 +20,33 @@ button.pri{background:var(--ui-acc);border-color:var(--ui-acc);color:#fff}
 button.pri:hover{background:#244b82}
 button.sm{padding:1px 7px;font-size:12px}
 .sp{flex:1}
+#menubar{display:flex;align-items:center;gap:2px;padding:3px 12px;background:#fff;border-bottom:1px solid var(--ui-line)}
+.mbtn{border:0;background:transparent;padding:4px 12px;font-size:14px}
+#menubar #btnHelp{font-size:14px}
+.drop{position:relative;display:inline-block}
+.dmenu{position:absolute;left:0;top:calc(100% + 2px);z-index:70;min-width:230px;padding:4px;background:#fff;border:1px solid var(--ui-line);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.dmenu[hidden]{display:none}
+.dmenu button{display:block;width:100%;text-align:left;border:0;padding:7px 12px;font-size:14px;white-space:nowrap}
+.dmenu button:disabled{color:#a4abb5;cursor:default;background:transparent}
+.dmenu hr{border:0;border-top:1px solid var(--ui-line);margin:4px 0}
+#paperMenu{left:auto;right:0;min-width:300px;padding:10px 14px}
+#paperMenu label{justify-content:space-between;margin:7px 0;font-size:14px}
+#paperMenu select{min-width:170px}
+#phandle{flex:none;width:18px;padding:0;border:0;border-left:1px solid var(--ui-line);border-right:1px solid var(--ui-line);border-radius:0;background:#e8eef8;color:var(--ui-acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:11px;line-height:1.2}
+#phandle:hover{background:#d5e2f6}
+#phandle .t{writing-mode:vertical-rl;letter-spacing:.2em;font-size:12px}
+#help{width:min(1000px,96vw);height:min(760px,92vh);max-width:96vw;max-height:92vh;padding:0}
+#help[open]{display:flex;flex-direction:column}
+#help header{display:flex;align-items:center;padding:10px 18px;border-bottom:1px solid var(--ui-line)}
+#help header h2{margin:0;font-size:20px;flex:1}
+#help .hwrap{flex:1;display:flex;min-height:0}
+#help nav{width:200px;flex:none;border-right:1px solid var(--ui-line);padding:8px;overflow:auto;background:#fafbfc}
+#help nav button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 10px;font-size:15px}
+#help nav button.on{background:var(--ui-acc);color:#fff}
+#help article{flex:1;overflow:auto;padding:14px 24px;font-size:16px;line-height:1.9}
+#help article h3{font-size:19px;margin:0 0 10px;color:var(--ui-acc)}
+#help article svg{display:block;width:100%;max-width:700px;height:auto;margin:12px 0}
+#help article li{margin-bottom:6px}
 #wrap{flex:1;display:flex;min-height:0}
 #main{flex:1;overflow:auto;padding:18px;min-width:0}
 #panel{width:var(--pw,420px);max-width:80vw;background:#fff;border-left:1px solid var(--ui-line);display:flex;flex-direction:column;min-height:0}
@@ -51,7 +78,7 @@ button.sm{padding:1px 7px;font-size:12px}
 .tbl.data tr.rsel td.hd0{background:#ffd400}
 .tbl.data tr.ghost td:first-child{position:sticky;left:0;z-index:2;background:#e9e9e9}
 #panel{position:relative}
-#pgrip{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:20}
+#pgrip{position:absolute;left:0;top:0;bottom:0;width:8px;cursor:col-resize;z-index:20}
 #pgrip:hover,#pgrip.on{background:rgba(43,91,168,.35)}
 .zctl{display:inline-flex;align-items:center;gap:2px}
 .zctl button{padding:0 7px;line-height:1.5}
@@ -99,7 +126,7 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
 @media print{
   .gl,#hint{display:none!important}
   html,body{height:auto;background:#fff}
-  #bar,#panel,dialog,#pick,#inl{display:none!important}
+  #menubar,#bar,#phandle,#panel,dialog,#pick,#inl{display:none!important}
   #app,#wrap,#main{display:block;height:auto;overflow:visible;padding:0}
   .pwrap{width:auto!important;height:auto!important;margin:0!important;box-shadow:none!important;overflow:visible;break-after:page}
   .pwrap:last-child{break-after:auto}
@@ -110,41 +137,57 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
 </head>
 <body>
 <div id="app">
+  <div id="menubar">
+    <div class="drop"><button class="mbtn" id="mFileBtn" aria-haspopup="true">ファイル</button>
+      <div class="dmenu" id="mFile" hidden>
+        <button id="miLoad">地番データ読み込み…</button>
+        <button id="miSave">保存</button>
+        <button id="miSaveAs" disabled title="アプリ版(exe)で使えます">名前を付けて保存…</button>
+        <hr>
+        <button id="miPrint">印刷 / PDF保存</button>
+      </div></div>
+    <div class="drop"><button class="mbtn" id="mHelpBtn" aria-haspopup="true">ヘルプ</button>
+      <div class="dmenu" id="mHelp" hidden><button id="miHelp">使い方</button></div></div>
+    <span class="sp"></span>
+    <button id="btnHelp">使い方</button>
+  </div>
   <div id="bar">
-    <label>用紙<select id="paper">
-      <option value="a4p">A4 縦</option><option value="a4l">A4 横</option><option value="a3l">A3 横</option><option value="a3p">A3 縦</option>
-    </select></label>
-    <label>拡大率<select id="scaleMode">
-      <option value="fit">幅に合わせる(自動で複数枚)</option>
-      <option value="pct">倍率を指定(自動で複数枚)</option>
-      <option value="one">1枚に収める</option>
-    </select></label>
-    <label id="pctBox">倍率<input type="number" id="pct" min="20" max="400" step="5">%</label>
-    <label>余白<input type="number" id="margin" min="0" max="40" step="1">mm</label>
+    <button id="btnSave">保存</button>
+    <button id="btnLoad">地番データ読み込み</button>
+    <button class="pri" id="btnPrint">印刷 / PDF保存</button>
     <span class="sp"></span>
     <label class="zctl">表示 <button id="zdn" title="20%下げる">－</button><input type="number" id="zoomn" min="20" max="400" step="20" title="倍率(%)を直接入力"><span>%</span><button id="zup" title="20%上げる">＋</button><input type="range" id="zoom" min="20" max="400" step="5" style="width:110px"><span id="zoomv" hidden>100%</span></label>
-    <button id="btnPanel">設定・データ</button>
-    <button id="btnSave">保存</button>
-    <button id="btnSaveAs" hidden>名前を付けて保存</button>
-    <button id="btnLoad">読込</button>
-    <button id="btnXls">Excelを読み込む</button>
-    <button class="pri" id="btnPrint">印刷 / PDF保存</button>
-    <input type="file" id="xfile" accept=".xlsx,.xlsm,.xls" hidden>
-    <input type="file" id="file" accept=".chiban,.json,application/json" hidden>
+    <div class="drop"><button id="btnPaper" aria-haspopup="true">用紙 ▾</button>
+      <div class="dmenu" id="paperMenu" hidden>
+        <label>サイズ<select id="psize"><option value="a4">A4</option><option value="a3">A3</option></select></label>
+        <label>向き<select id="pori"><option value="p">縦</option><option value="l">横</option></select></label>
+        <label>拡大率<select id="scaleMode">
+          <option value="fit">幅に合わせる(自動で複数枚)</option>
+          <option value="pct">倍率を指定(自動で複数枚)</option>
+          <option value="one">1枚に収める</option>
+        </select></label>
+        <label id="pctBox">倍率<span><input type="number" id="pct" min="20" max="400" step="5"> %</span></label>
+        <label>余白<span><input type="number" id="margin" min="0" max="40" step="1"> mm</span></label>
+      </div></div>
+    <input type="file" id="file" accept=".chiban,.json,.xlsx,.xlsm,.xls" hidden>
   </div>
   <div id="wrap">
     <div id="main"><div id="hint"></div><div id="pages"></div></div>
+    <button id="phandle" title="右の枠を閉じる"><span class="a">▶</span><span class="t">閉じる</span><span class="a">▶</span></button>
     <div id="panel"><div id="pgrip" title="ドラッグで右枠の幅を変更(ダブルクリックで初期幅)"></div>
       <div id="tabs">
-        <button data-t="set" class="on">設定</button>
+        <button data-t="set" class="on">表示設定</button>
         <button data-t="data">データ</button>
         <button data-t="grp">グループ</button>
-        <button data-t="help">使い方</button>
       </div>
       <div id="tabbody"></div>
     </div>
   </div>
 </div>
+<dialog id="help">
+  <header><h2>使い方</h2><button id="helpClose">閉じる</button></header>
+  <div class="hwrap"><nav id="helpNav"></nav><article id="helpBody"></article></div>
+</dialog>
 <dialog id="rep"><h3 style="margin:0 0 8px">Excelの読み込み結果</h3><div id="repBody" style="max-height:60vh;overflow:auto;font-size:13px;line-height:1.6"></div><div class="tools" style="margin-top:10px;justify-content:flex-end"><button class="pri" id="repOk">閉じる</button></div></dialog>
 <dialog id="dlg">
   <h3 id="dlgT" style="margin:0 0 8px"></h3>
@@ -168,7 +211,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 }});if(w&&w.length)es(p,w,true,o.people||[])}catch(y){if(o.WTF)throw y}}function _o(e){return e.charAt(0)=="/"?e.slice(1):e}function Ao(e,r){Ue();r=r||{};yo(r);if(Ar(e,"META-INF/manifest.xml"))return po(e,r);if(Ar(e,"objectdata.xml"))return po(e,r);if(Ar(e,"Index/Document.iwa")){if(typeof Uint8Array=="undefined")throw new Error("NUMBERS file parsing requires Uint8Array support");if(typeof parse_numbers_iwa!="undefined"){if(e.FileIndex)return parse_numbers_iwa(e);var t=Ye.utils.cfb_new();Or(e).forEach(function(r){Mr(t,r,Dr(e,r))});return parse_numbers_iwa(t)}throw new Error("Unsupported NUMBERS file")}if(!Ar(e,"[Content_Types].xml")){if(Ar(e,"index.xml.gz"))throw new Error("Unsupported NUMBERS 08 file");if(Ar(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Error("Unsupported ZIP file")}var a=Or(e);var n=hn(Fr(e,"[Content_Types].xml"));var i=false;var s,l;if(n.workbooks.length===0){l="xl/workbook.xml";if(Er(e,l,true))n.workbooks.push(l)}if(n.workbooks.length===0){l="xl/workbook.bin";if(!Er(e,l,true))throw new Error("Could not find workbook");n.workbooks.push(l);i=true}if(n.workbooks[0].slice(-3)=="bin")i=true;var o={};var c={};if(!r.bookSheets&&!r.bookProps){As=[];if(n.sst)try{As=zl(Er(e,_o(n.sst)),n.sst,r)}catch(f){if(r.WTF)throw f}if(r.cellStyles&&n.themes.length)o=$l(Fr(e,n.themes[0].replace(/^\//,""),true)||"",n.themes[0],r);if(n.style)c=Bl(Er(e,_o(n.style)),n.style,o,r)}n.links.map(function(t){try{var a=vn(Fr(e,mn(_o(t))),t);return jl(Er(e,_o(t)),a,t,r)}catch(n){}});var u=Nl(Er(e,_o(n.workbooks[0])),n.workbooks[0],r);var h={},p="";if(n.coreprops.length){p=Er(e,_o(n.coreprops[0]),true);if(p)h=En(p);if(n.extprops.length!==0){p=Er(e,_o(n.extprops[0]),true);if(p)Pn(p,h,r)}}var d={};if(!r.bookSheets||r.bookProps){if(n.custprops.length!==0){p=Fr(e,_o(n.custprops[0]),true);if(p)d=Ln(p,r)}}var m={};if(r.bookSheets||r.bookProps){if(u.Sheets)s=u.Sheets.map(function O(e){return e.name});else if(h.Worksheets&&h.SheetNames.length>0)s=h.SheetNames;if(r.bookProps){m.Props=h;m.Custprops=d}if(r.bookSheets&&typeof s!=="undefined")m.SheetNames=s;if(r.bookSheets?m.SheetNames:r.bookProps)return m}s={};var v={};if(r.bookDeps&&n.calcchain)v=Wl(Er(e,_o(n.calcchain)),n.calcchain,r);var g=0;var b={};var w,y;{var k=u.Sheets;h.Worksheets=k.length;h.SheetNames=[];for(var x=0;x!=k.length;++x){h.SheetNames[x]=k[x].name}}var S=i?"bin":"xml";var C=n.workbooks[0].lastIndexOf("/");var _=(n.workbooks[0].slice(0,C+1)+"_rels/"+n.workbooks[0].slice(C+1)+".rels").replace(/^\//,"");if(!Ar(e,_))_="xl/_rels/workbook."+S+".rels";var A=vn(Fr(e,_,true),_.replace(/_rels.*/,"s5s"));if((n.metadata||[]).length>=1){r.xlmeta=Hl(Er(e,_o(n.metadata[0])),n.metadata[0],r)}if((n.people||[]).length>=1){r.people=is(Er(e,_o(n.people[0])),r)}if(A)A=So(A,u.Sheets);var T=Er(e,"xl/worksheets/sheet.xml",true)?1:0;e:for(g=0;g!=h.Worksheets;++g){var E="sheet";if(A&&A[g]){w="xl/"+A[g][1].replace(/[\/]?xl\//,"");if(!Ar(e,w))w=A[g][1];if(!Ar(e,w))w=_.replace(/_rels\/.*$/,"")+A[g][1];E=A[g][2]}else{w="xl/worksheets/sheet"+(g+1-T)+"."+S;w=w.replace(/sheet0\./,"sheet.")}y=w.replace(/^(.*)(\/)([^\/]*)$/,"$1/_rels/$3.rels");if(r&&r.sheets!=null)switch(typeof r.sheets){case"number":if(g!=r.sheets)continue e;break;case"string":if(h.SheetNames[g].toLowerCase()!=r.sheets.toLowerCase())continue e;break;default:if(Array.isArray&&Array.isArray(r.sheets)){var F=false;for(var D=0;D!=r.sheets.length;++D){if(typeof r.sheets[D]=="number"&&r.sheets[D]==g)F=1;if(typeof r.sheets[D]=="string"&&r.sheets[D].toLowerCase()==h.SheetNames[g].toLowerCase())F=1}if(!F)continue e};}Co(e,w,y,h.SheetNames[g],g,b,s,E,r,u,o,c)}m={Directory:n,Workbook:u,Props:h,Custprops:d,Deps:v,Sheets:s,SheetNames:h.SheetNames,Strings:As,Styles:c,Themes:o,SSF:gr(X)};if(r&&r.bookFiles){if(e.files){m.keys=a;m.files=e.files}else{m.keys=[];m.files={};e.FullPaths.forEach(function(r,t){r=r.replace(/^Root Entry[\/]/,"");m.keys.push(r);m.files[r]=e.FileIndex[t]})}}if(r&&r.bookVBA){if(n.vba.length>0)m.vbaraw=Er(e,_o(n.vba[0]),true);else if(n.defaults&&n.defaults.bin===ls)m.vbaraw=Er(e,"xl/vbaProject.bin",true)}return m}function To(e,r){var t=r||{};var a="Workbook",n=Ye.find(e,a);try{a="/!DataSpaces/Version";n=Ye.find(e,a);if(!n||!n.content)throw new Error("ECMA-376 Encrypted file missing "+a);parse_DataSpaceVersionInfo(n.content);a="/!DataSpaces/DataSpaceMap";n=Ye.find(e,a);if(!n||!n.content)throw new Error("ECMA-376 Encrypted file missing "+a);var i=parse_DataSpaceMap(n.content);if(i.length!==1||i[0].comps.length!==1||i[0].comps[0].t!==0||i[0].name!=="StrongEncryptionDataSpace"||i[0].comps[0].v!=="EncryptedPackage")throw new Error("ECMA-376 Encrypted file bad "+a);a="/!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace";n=Ye.find(e,a);if(!n||!n.content)throw new Error("ECMA-376 Encrypted file missing "+a);var s=parse_DataSpaceDefinition(n.content);if(s.length!=1||s[0]!="StrongEncryptionTransform")throw new Error("ECMA-376 Encrypted file bad "+a);a="/!DataSpaces/TransformInfo/StrongEncryptionTransform/!Primary";n=Ye.find(e,a);if(!n||!n.content)throw new Error("ECMA-376 Encrypted file missing "+a);parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Ye.find(e,a);if(!n||!n.content)throw new Error("ECMA-376 Encrypted file missing "+a);var o=parse_EncryptionInfo(n.content);a="/EncryptedPackage";n=Ye.find(e,a);if(!n||!n.content)throw new Error("ECMA-376 Encrypted file missing "+a);if(o[0]==4&&typeof decrypt_agile!=="undefined")return decrypt_agile(o[1],n.content,t.password||"",t);if(o[0]==2&&typeof decrypt_std76!=="undefined")return decrypt_std76(o[1],n.content,t.password||"",t);throw new Error("File is password-protected")}function Eo(e,r){if(r.bookType=="ods")return bo(e,r);if(r.bookType=="numbers")return write_numbers_iwa(e,r);if(r.bookType=="xlsb")return Fo(e,r);return Do(e,r)}function Fo(e,r){Zi=1024;if(e&&!e.SSF){e.SSF=gr(X)}if(e&&e.SSF){Ue();ze(e.SSF);r.revssf=ar(e.SSF);r.revssf[e.SSF[65535]]=0;r.ssf=e.SSF}r.rels={};r.wbrels={};r.Strings=[];r.Strings.Count=0;r.Strings.Unique=0;if(Es)r.revStrings=new Map;else{r.revStrings={};r.revStrings.foo=[];delete r.revStrings.foo}var t=r.bookType=="xlsb"?"bin":"xml";var a=fs.indexOf(r.bookType)>-1;var n=un();ko(r=r||{});var i=Nr();var s="",l=0;r.cellXfs=[];Ms(r.cellXfs,{},{revssf:{General:0}});if(!e.Props)e.Props={};s="docProps/core.xml";Mr(i,s,Dn(e.Props,r));n.coreprops.push(s);bn(r.rels,2,s,dn.CORE_PROPS);s="docProps/app.xml";if(e.Props&&e.Props.SheetNames){}else if(!e.Workbook||!e.Workbook.Sheets)e.Props.SheetNames=e.SheetNames;else{var o=[];for(var c=0;c<e.SheetNames.length;++c)if((e.Workbook.Sheets[c]||{}).Hidden!=2)o.push(e.SheetNames[c]);e.Props.SheetNames=o}e.Props.Worksheets=e.Props.SheetNames.length;Mr(i,s,In(e.Props,r));n.extprops.push(s);bn(r.rels,3,s,dn.EXT_PROPS);if(e.Custprops!==e.Props&&er(e.Custprops||{}).length>0){s="docProps/custom.xml";Mr(i,s,Bn(e.Custprops,r));n.custprops.push(s);bn(r.rels,4,s,dn.CUST_PROPS)}for(l=1;l<=e.SheetNames.length;++l){var f={"!id":{}};var u=e.Sheets[e.SheetNames[l-1]];var h=(u||{})["!type"]||"sheet";switch(h){case"chart":;default:s="xl/worksheets/sheet"+l+"."+t;Mr(i,s,Xl(l-1,s,r,e,f));n.sheets.push(s);bn(r.wbrels,-1,"worksheets/sheet"+l+"."+t,dn.WS[0]);}if(u){var p=u["!comments"];var d=false;var m="";if(p&&p.length>0){m="xl/comments"+l+"."+t;Mr(i,m,Kl(p,m,r));n.comments.push(m);bn(f,-1,"../comments"+l+"."+t,dn.CMNT);d=true}if(u["!legacy"]){if(d)Mr(i,"xl/drawings/vmlDrawing"+l+".vml",Qi(l,u["!comments"]))}delete u["!comments"];delete u["!legacy"]}if(f["!id"].rId1)Mr(i,mn(s),gn(f))}if(r.Strings!=null&&r.Strings.length>0){s="xl/sharedStrings."+t;Mr(i,s,Jl(r.Strings,s,r));n.strs.push(s);bn(r.wbrels,-1,"sharedStrings."+t,dn.SST)}s="xl/workbook."+t;Mr(i,s,Vl(e,s,r));n.workbooks.push(s);bn(r.rels,1,s,dn.WB);s="xl/theme/theme1.xml";Mr(i,s,Xi(e.Themes,r));n.themes.push(s);bn(r.wbrels,-1,"theme/theme1.xml",dn.THEME);s="xl/styles."+t;Mr(i,s,Yl(e,s,r));n.styles.push(s);bn(r.wbrels,-1,"styles."+t,dn.STY);if(e.vbaraw&&a){s="xl/vbaProject.bin";Mr(i,s,e.vbaraw);n.vba.push(s);bn(r.wbrels,-1,"vbaProject.bin",dn.VBA)}s="xl/metadata."+t;Mr(i,s,ql(s));n.metadata.push(s);bn(r.wbrels,-1,"metadata."+t,dn.XLMETA);Mr(i,"[Content_Types].xml",pn(n,r));Mr(i,"_rels/.rels",gn(r.rels));Mr(i,"xl/_rels/workbook."+t+".rels",gn(r.wbrels));delete r.revssf;delete r.ssf;return i}function Do(e,r){Zi=1024;if(e&&!e.SSF){e.SSF=gr(X)}if(e&&e.SSF){Ue();ze(e.SSF);r.revssf=ar(e.SSF);r.revssf[e.SSF[65535]]=0;r.ssf=e.SSF}r.rels={};r.wbrels={};r.Strings=[];r.Strings.Count=0;r.Strings.Unique=0;if(Es)r.revStrings=new Map;else{r.revStrings={};r.revStrings.foo=[];delete r.revStrings.foo}var t="xml";var a=fs.indexOf(r.bookType)>-1;var n=un();ko(r=r||{});var i=Nr();var s="",l=0;r.cellXfs=[];Ms(r.cellXfs,{},{revssf:{General:0}});if(!e.Props)e.Props={};s="docProps/core.xml";Mr(i,s,Dn(e.Props,r));n.coreprops.push(s);bn(r.rels,2,s,dn.CORE_PROPS);s="docProps/app.xml";if(e.Props&&e.Props.SheetNames){}else if(!e.Workbook||!e.Workbook.Sheets)e.Props.SheetNames=e.SheetNames;else{var o=[];for(var c=0;c<e.SheetNames.length;++c)if((e.Workbook.Sheets[c]||{}).Hidden!=2)o.push(e.SheetNames[c]);e.Props.SheetNames=o}e.Props.Worksheets=e.Props.SheetNames.length;Mr(i,s,In(e.Props,r));n.extprops.push(s);bn(r.rels,3,s,dn.EXT_PROPS);if(e.Custprops!==e.Props&&er(e.Custprops||{}).length>0){s="docProps/custom.xml";Mr(i,s,Bn(e.Custprops,r));n.custprops.push(s);bn(r.rels,4,s,dn.CUST_PROPS)}var f=["SheetJ5"];r.tcid=0;for(l=1;l<=e.SheetNames.length;++l){var u={"!id":{}};var h=e.Sheets[e.SheetNames[l-1]];var p=(h||{})["!type"]||"sheet";switch(p){case"chart":;default:s="xl/worksheets/sheet"+l+"."+t;Mr(i,s,pl(l-1,r,e,u));n.sheets.push(s);bn(r.wbrels,-1,"worksheets/sheet"+l+"."+t,dn.WS[0]);}if(h){var d=h["!comments"];var m=false;var v="";if(d&&d.length>0){var g=false;d.forEach(function(e){e[1].forEach(function(e){if(e.T==true)g=true})});if(g){v="xl/threadedComments/threadedComment"+l+"."+t;Mr(i,v,ns(d,f,r));n.threadedcomments.push(v);bn(u,-1,"../threadedComments/threadedComment"+l+"."+t,dn.TCMNT)}v="xl/comments"+l+"."+t;Mr(i,v,ts(d,r));n.comments.push(v);bn(u,-1,"../comments"+l+"."+t,dn.CMNT);m=true}if(h["!legacy"]){if(m)Mr(i,"xl/drawings/vmlDrawing"+l+".vml",Qi(l,h["!comments"]))}delete h["!comments"];delete h["!legacy"]}if(u["!id"].rId1)Mr(i,mn(s),gn(u))}if(r.Strings!=null&&r.Strings.length>0){s="xl/sharedStrings."+t;Mr(i,s,ni(r.Strings,r));n.strs.push(s);bn(r.wbrels,-1,"sharedStrings."+t,dn.SST)}s="xl/workbook."+t;Mr(i,s,Ml(e,r));n.workbooks.push(s);bn(r.rels,1,s,dn.WB);s="xl/theme/theme1.xml";Mr(i,s,Xi(e.Themes,r));n.themes.push(s);bn(r.wbrels,-1,"theme/theme1.xml",dn.THEME);s="xl/styles."+t;Mr(i,s,Ii(e,r));n.styles.push(s);bn(r.wbrels,-1,"styles."+t,dn.STY);if(e.vbaraw&&a){s="xl/vbaProject.bin";Mr(i,s,e.vbaraw);n.vba.push(s);bn(r.wbrels,-1,"vbaProject.bin",dn.VBA)}s="xl/metadata."+t;Mr(i,s,Yi());n.metadata.push(s);bn(r.wbrels,-1,"metadata."+t,dn.XLMETA);if(f.length>1){s="xl/persons/person.xml";Mr(i,s,ss(f,r));n.people.push(s);bn(r.wbrels,-1,"persons/person.xml",dn.PEOPLE)}Mr(i,"[Content_Types].xml",pn(n,r));Mr(i,"_rels/.rels",gn(r.rels));Mr(i,"xl/_rels/workbook."+t+".rels",gn(r.wbrels));delete r.revssf;delete r.ssf;return i}function Oo(e,r){var t="";switch((r||{}).type||"base64"){case"buffer":return[e[0],e[1],e[2],e[3],e[4],e[5],e[6],e[7]];case"base64":t=w(e.slice(0,12));break;case"binary":t=e;break;case"array":return[e[0],e[1],e[2],e[3],e[4],e[5],e[6],e[7]];default:throw new Error("Unrecognized type "+(r&&r.type||"undefined"));}return[t.charCodeAt(0),t.charCodeAt(1),t.charCodeAt(2),t.charCodeAt(3),t.charCodeAt(4),t.charCodeAt(5),t.charCodeAt(6),t.charCodeAt(7)]}function Mo(e,r){if(Ye.find(e,"EncryptedPackage"))return To(e,r);return parse_xlscfb(e,r)}function No(e,r){var t,a=e;var n=r||{};if(!n.type)n.type=y&&Buffer.isBuffer(e)?"buffer":"base64";t=Pr(a,n);return Ao(t,n)}function Po(e,r){var t=0;e:while(t<e.length)switch(e.charCodeAt(t)){case 10:;case 13:;case 32:++t;break;case 60:return parse_xlml(e.slice(t),r);default:break e;}return Hn.to_workbook(e,r)}function Io(e,r){var t="",a=Oo(e,r);switch(r.type){case"base64":t=w(e);break;case"binary":t=e;break;case"buffer":t=e.toString("binary");break;case"array":t=vr(e);break;default:throw new Error("Unrecognized type "+r.type);}if(a[0]==239&&a[1]==187&&a[2]==191)t=ot(t);r.type="binary";return Po(t,r)}function Ro(e,r){var t=e;if(r.type=="base64")t=w(t);t=$cptable.utils.decode(1200,t.slice(2),"str");r.type="binary";return Po(t,r)}function Lo(e){return!e.match(/[^\x00-\x7F]/)?e:ct(e)}function Bo(e,r,t,a){if(a){t.type="string";return Hn.to_workbook(e,t)}return Hn.to_workbook(r,t)}function $o(e,r){o();var t=r||{};if(typeof ArrayBuffer!=="undefined"&&e instanceof ArrayBuffer)return $o(new Uint8Array(e),(t=gr(t),t.type="array",t));if(typeof Uint8Array!=="undefined"&&e instanceof Uint8Array&&!t.type)t.type=typeof Deno!=="undefined"?"buffer":"array";var a=e,n=[0,0,0,0],i=false;if(t.cellStyles){t.cellNF=true;t.sheetStubs=true}Ts={};if(t.dateNF)Ts.dateNF=t.dateNF;if(!t.type)t.type=y&&Buffer.isBuffer(e)?"buffer":"base64";if(t.type=="file"){t.type=y?"buffer":"binary";a=Qe(e);if(typeof Uint8Array!=="undefined"&&!y)t.type="array"}if(t.type=="string"){i=true;t.type="binary";t.codepage=65001;a=Lo(e)}if(t.type=="array"&&typeof Uint8Array!=="undefined"&&e instanceof Uint8Array&&typeof ArrayBuffer!=="undefined"){var s=new ArrayBuffer(3),l=new Uint8Array(s);l.foo="bar";if(!l.foo){t=gr(t);t.type="array";return $o(E(a),t)}}switch((n=Oo(a,t))[0]){case 208:if(n[1]===207&&n[2]===17&&n[3]===224&&n[4]===161&&n[5]===177&&n[6]===26&&n[7]===225)return Mo(Ye.read(a,t),t);break;case 9:if(n[1]<=8)return parse_xlscfb(a,t);break;case 60:return parse_xlml(a,t);case 73:if(n[1]===73&&n[2]===42&&n[3]===0)throw new Error("TIFF Image File is not a spreadsheet");if(n[1]===68)return Vn(a,t);break;case 84:if(n[1]===65&&n[2]===66&&n[3]===76)return Wn.to_workbook(a,t);break;case 80:return n[1]===75&&n[2]<9&&n[3]<9?No(a,t):Bo(e,a,t,i);case 239:return n[3]===60?parse_xlml(a,t):Bo(e,a,t,i);case 255:if(n[1]===254){return Ro(a,t)}else if(n[1]===0&&n[2]===2&&n[3]===0)return WK_.to_workbook(a,t);break;case 0:if(n[1]===0){if(n[2]>=2&&n[3]===0)return WK_.to_workbook(a,t);if(n[2]===0&&(n[3]===8||n[3]===9))return WK_.to_workbook(a,t)}break;case 3:;case 131:;case 139:;case 140:return zn.to_workbook(a,t);case 123:if(n[1]===92&&n[2]===114&&n[3]===116)return RTF.to_workbook(a,t);break;case 10:;case 13:;case 32:return Io(a,t);case 137:if(n[1]===80&&n[2]===78&&n[3]===71)throw new Error("PNG Image File is not a spreadsheet");break;}if($n.indexOf(n[0])>-1&&n[2]<=12&&n[3]<=31)return zn.to_workbook(a,t);return Bo(e,a,t,i)}function zo(e,r){var t=r||{};t.type="file";return $o(e,t)}function Uo(e,r){switch(r.type){case"base64":;case"binary":break;case"buffer":;case"array":r.type="";break;case"file":return Ze(r.file,Ye.write(e,{type:y?"buffer":""}));case"string":throw new Error("'string' output type invalid for '"+r.bookType+"' files");default:throw new Error("Unrecognized type "+r.type);}return Ye.write(e,r)}function Wo(e,r){var t=gr(r||{});var a=Eo(e,t);return Ho(a,t)}function jo(e,r){var t=gr(r||{});var a=Do(e,t);return Ho(a,t)}function Ho(e,r){var t={};var a=y?"nodebuffer":typeof Uint8Array!=="undefined"?"array":"string";if(r.compression)t.compression="DEFLATE";if(r.password)t.type=a;else switch(r.type){case"base64":t.type="base64";break;case"binary":t.type="string";break;case"string":throw new Error("'string' output type invalid for '"+r.bookType+"' files");case"buffer":;case"file":t.type=a;break;default:throw new Error("Unrecognized type "+r.type);}var n=e.FullPaths?Ye.write(e,{fileType:"zip",type:{nodebuffer:"buffer",string:"binary"}[t.type]||t.type,compression:!!r.compression}):e.generate(t);if(typeof Deno!=="undefined"){if(typeof n=="string"){if(r.type=="binary"||r.type=="base64")return n;n=new Uint8Array(_(n))}}if(r.password&&typeof encrypt_agile!=="undefined")return Uo(encrypt_agile(n,r.password),r);if(r.type==="file")return Ze(r.file,n);return r.type=="string"?ot(n):n}function Vo(e,r){var t=r||{};var a=write_xlscfb(e,t);return Uo(a,t)}function Xo(e,r,t){if(!t)t="";var a=t+e;switch(r.type){case"base64":return b(ct(a));case"binary":return ct(a);case"string":return e;case"file":return Ze(r.file,a,"utf8");case"buffer":{if(y)return k(a,"utf8");else if(typeof TextEncoder!=="undefined")return(new TextEncoder).encode(a);else return Xo(a,{type:"binary"}).split("").map(function(e){return e.charCodeAt(0)})};}throw new Error("Unrecognized type "+r.type)}function Go(e,r){switch(r.type){case"base64":return b(e);case"binary":return e;case"string":return e;case"file":return Ze(r.file,e,"binary");case"buffer":{if(y)return k(e,"binary");else return e.split("").map(function(e){return e.charCodeAt(0)})};}throw new Error("Unrecognized type "+r.type)}function Yo(e,r){switch(r.type){case"string":;case"base64":;case"binary":var t="";for(var a=0;a<e.length;++a)t+=String.fromCharCode(e[a]);return r.type=="base64"?b(t):r.type=="string"?ot(t):t;case"file":return Ze(r.file,e);case"buffer":return e;default:throw new Error("Unrecognized type "+r.type);}}function Jo(e,r){o();Fl(e);var t=gr(r||{});if(t.cellStyles){t.cellNF=true;t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=Jo(e,t);t.type="array";return _(a)}return jo(e,t)}function Ko(e,r){o();Fl(e);var t=gr(r||{});if(t.cellStyles){t.cellNF=true;t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=Ko(e,t);t.type="array";return _(a)}var n=0;if(t.sheet){if(typeof t.sheet=="number")n=t.sheet;else n=e.SheetNames.indexOf(t.sheet);if(!e.SheetNames[n])throw new Error("Sheet not found: "+t.sheet+" : "+typeof t.sheet)}switch(t.bookType||"xlsb"){case"xml":;case"xlml":return Xo(write_xlml(e,t),t);case"slk":;case"sylk":return Xo(Un.from_sheet(e.Sheets[e.SheetNames[n]],t),t);case"htm":;case"html":return Xo(no(e.Sheets[e.SheetNames[n]],t),t);case"txt":return Go(sc(e.Sheets[e.SheetNames[n]],t),t);case"csv":return Xo(ic(e.Sheets[e.SheetNames[n]],t),t,"\ufeff");case"dif":return Xo(Wn.from_sheet(e.Sheets[e.SheetNames[n]],t),t);case"dbf":return Yo(zn.from_sheet(e.Sheets[e.SheetNames[n]],t),t);case"prn":return Xo(Hn.from_sheet(e.Sheets[e.SheetNames[n]],t),t);case"rtf":return Xo(RTF.from_sheet(e.Sheets[e.SheetNames[n]],t),t);case"eth":return Xo(jn.from_sheet(e.Sheets[e.SheetNames[n]],t),t);case"fods":return Xo(bo(e,t),t);case"wk1":return Yo(WK_.sheet_to_wk1(e.Sheets[e.SheetNames[n]],t),t);case"wk3":return Yo(WK_.book_to_wk3(e,t),t);case"biff2":if(!t.biff)t.biff=2;case"biff3":if(!t.biff)t.biff=3;case"biff4":if(!t.biff)t.biff=4;return Yo(write_biff_buf(e,t),t);case"biff5":if(!t.biff)t.biff=5;case"biff8":;case"xla":;case"xls":if(!t.biff)t.biff=8;return Vo(e,t);case"xlsx":;case"xlsm":;case"xlam":;case"xlsb":;case"numbers":;case"ods":return Wo(e,t);default:throw new Error("Unrecognized bookType |"+t.bookType+"|");}}function qo(e){if(e.bookType)return;var r={xls:"biff8",htm:"html",slk:"sylk",socialcalc:"eth",Sh33tJS:"WTF"};var t=e.file.slice(e.file.lastIndexOf(".")).toLowerCase();if(t.match(/^\.[a-z]+$/))e.bookType=t.slice(1);e.bookType=r[e.bookType]||e.bookType}function Zo(e,r,t){var a=t||{};a.type="file";a.file=r;qo(a);return Ko(e,a)}function Qo(e,r,t){var a=t||{};a.type="file";a.file=r;qo(a);return Jo(e,a)}function ec(e,r,t,a){var n=t||{};n.type="file";n.file=e;qo(n);n.type="buffer";var i=a;if(!(i instanceof Function))i=t;return Je.writeFile(e,Ko(r,n),i)}function rc(e,r,t,a,n,i,s,l){var o=ya(t);var c=l.defval,f=l.raw||!Object.prototype.hasOwnProperty.call(l,"raw");var u=true;var h=n===1?[]:{};if(n!==1){if(Object.defineProperty)try{Object.defineProperty(h,"__rowNum__",{value:t,enumerable:false})}catch(p){h.__rowNum__=t}else h.__rowNum__=t}if(!s||e[t])for(var d=r.s.c;d<=r.e.c;++d){var m=s?e[t][d]:e[a[d]+o];if(m===undefined||m.t===undefined){if(c===undefined)continue;if(i[d]!=null){h[i[d]]=c}continue}var v=m.v;switch(m.t){case"z":if(v==null)break;continue;case"e":v=v==0?null:void 0;break;case"s":;case"d":;case"b":;case"n":break;default:throw new Error("unrecognized type "+m.t);}if(i[d]!=null){if(v==null){if(m.t=="e"&&v===null)h[i[d]]=null;else if(c!==undefined)h[i[d]]=c;else if(f&&v===null)h[i[d]]=null;else continue}else{h[i[d]]=f&&(m.t!=="n"||m.t==="n"&&l.rawNumbers!==false)?v:Pa(m,v,l)}if(v!=null)u=false}}return{row:h,isempty:u}}function tc(e,r){if(e==null||e["!ref"]==null)return[];var t={t:"n",v:0},a=0,n=1,i=[],s=0,l="";var o={s:{r:0,c:0},e:{r:0,c:0}};var c=r||{};var f=c.range!=null?c.range:e["!ref"];if(c.header===1)a=1;else if(c.header==="A")a=2;else if(Array.isArray(c.header))a=3;else if(c.header==null)a=0;switch(typeof f){case"string":o=Ma(f);break;case"number":o=Ma(e["!ref"]);o.s.r=f;break;default:o=f;}if(a>0)n=0;var u=ya(o.s.r);var h=[];var p=[];var d=0,m=0;var v=Array.isArray(e);var g=o.s.r,b=0;var w={};if(v&&!e[g])e[g]=[];var y=c.skipHidden&&e["!cols"]||[];var k=c.skipHidden&&e["!rows"]||[];for(b=o.s.c;b<=o.e.c;++b){if((y[b]||{}).hidden)continue;h[b]=Ca(b);t=v?e[g][b]:e[h[b]+u];switch(a){case 1:i[b]=b-o.s.c;break;case 2:i[b]=h[b];break;case 3:i[b]=c.header[b-o.s.c];break;default:if(t==null)t={w:"__EMPTY",t:"s"};l=s=Pa(t,null,c);m=w[s]||0;if(!m)w[s]=1;else{do{l=s+"_"+m++}while(w[l]);w[s]=m;w[l]=1}i[b]=l;}}for(g=o.s.r+n;g<=o.e.r;++g){if((k[g]||{}).hidden)continue;var x=rc(e,o,g,h,a,i,v,c);if(x.isempty===false||(a===1?c.blankrows!==false:!!c.blankrows))p[d++]=x.row}p.length=d;return p}var ac=/"/g;function nc(e,r,t,a,n,i,s,l){var o=true;var c=[],f="",u=ya(t);for(var h=r.s.c;h<=r.e.c;++h){if(!a[h])continue;var p=l.dense?(e[t]||[])[h]:e[a[h]+u];if(p==null)f="";else if(p.v!=null){o=false;f=""+(l.rawNumbers&&p.t=="n"?p.v:Pa(p,null,l));for(var d=0,m=0;d!==f.length;++d)if((m=f.charCodeAt(d))===n||m===i||m===34||l.forceQuotes){f='"'+f.replace(ac,'""')+'"';break}if(f=="ID")f='"ID"'}else if(p.f!=null&&!p.F){o=false;f="="+p.f;if(f.indexOf(",")>=0)f='"'+f.replace(ac,'""')+'"'}else f="";c.push(f)}if(l.blankrows===false&&o)return null;return c.join(s)}function ic(e,r){var t=[];var a=r==null?{}:r;if(e==null||e["!ref"]==null)return"";var n=Ma(e["!ref"]);var i=a.FS!==undefined?a.FS:",",s=i.charCodeAt(0);var l=a.RS!==undefined?a.RS:"\n",o=l.charCodeAt(0);var c=new RegExp((i=="|"?"\\|":i)+"+$");var f="",u=[];a.dense=Array.isArray(e);var h=a.skipHidden&&e["!cols"]||[];var p=a.skipHidden&&e["!rows"]||[];for(var d=n.s.c;d<=n.e.c;++d)if(!(h[d]||{}).hidden)u[d]=Ca(d);var m=0;for(var v=n.s.r;v<=n.e.r;++v){if((p[v]||{}).hidden)continue;f=nc(e,n,v,u,s,o,i,a);if(f==null){continue}if(a.strip)f=f.replace(c,"");if(f||a.blankrows!==false)t.push((m++?l:"")+f)}delete a.dense;return t.join("")}function sc(e,r){if(!r)r={};r.FS="\t";r.RS="\n";var t=ic(e,r);if(typeof $cptable=="undefined"||r.type=="string")return t;var a=$cptable.utils.encode(1200,t,"str");return String.fromCharCode(255)+String.fromCharCode(254)+a}function lc(e){var r="",t,a="";if(e==null||e["!ref"]==null)return[];var n=Ma(e["!ref"]),i="",s=[],l;var o=[];var c=Array.isArray(e);for(l=n.s.c;l<=n.e.c;++l)s[l]=Ca(l);for(var f=n.s.r;f<=n.e.r;++f){i=ya(f);for(l=n.s.c;l<=n.e.c;++l){r=s[l]+i;t=c?(e[f]||[])[l]:e[r];a="";if(t===undefined)continue;else if(t.F!=null){r=t.F;if(!t.f)continue;a=t.f;if(r.indexOf(":")==-1)r=r+":"+r}if(t.f!=null)a=t.f;else if(t.t=="z")continue;else if(t.t=="n"&&t.v!=null)a=""+t.v;else if(t.t=="b")a=t.v?"TRUE":"FALSE";else if(t.w!==undefined)a="'"+t.w;else if(t.v===undefined)continue;else if(t.t=="s")a="'"+t.v;else a=""+t.v;o[o.length]=r+"="+a}}return o}function oc(e,r,t){var a=t||{};var n=+!a.skipHeader;var i=e||{};var s=0,l=0;if(i&&a.origin!=null){if(typeof a.origin=="number")s=a.origin;else{var o=typeof a.origin=="string"?Ea(a.origin):a.origin;s=o.r;l=o.c}}var c;var f={s:{c:0,r:0},e:{c:l,r:s+r.length-1+n}};if(i["!ref"]){var u=Ma(i["!ref"]);f.e.c=Math.max(f.e.c,u.e.c);f.e.r=Math.max(f.e.r,u.e.r);if(s==-1){s=u.e.r+1;f.e.r=s+r.length-1+n}}else{if(s==-1){s=0;f.e.r=r.length-1+n}}var h=a.header||[],p=0;r.forEach(function(e,r){er(e).forEach(function(t){if((p=h.indexOf(t))==-1)h[p=h.length]=t;var o=e[t];var f="z";var u="";var d=Fa({c:l+p,r:s+r+n});c=fc(i,d);if(o&&typeof o==="object"&&!(o instanceof Date)){i[d]=o}else{if(typeof o=="number")f="n";else if(typeof o=="boolean")f="b";else if(typeof o=="string")f="s";else if(o instanceof Date){f="d";if(!a.cellDates){f="n";o=sr(o)}u=a.dateNF||X[14]}else if(o===null&&a.nullError){f="e";o=0}if(!c)i[d]=c={t:f,v:o};else{c.t=f;c.v=o;delete c.w;delete c.R;if(u)c.z=u}if(u)c.z=u}})});f.e.c=Math.max(f.e.c,l+h.length-1);var d=ya(s);if(n)for(p=0;p<h.length;++p)i[Ca(p+l)+d]={t:"s",v:h[p]};i["!ref"]=Oa(f);return i}function cc(e,r){return oc(null,e,r)}function fc(e,r,t){if(typeof r=="string"){if(Array.isArray(e)){var a=Ea(r);if(!e[a.r])e[a.r]=[];return e[a.r][a.c]||(e[a.r][a.c]={t:"z"})}return e[r]||(e[r]={t:"z"})}if(typeof r!="number")return fc(e,Fa(r));return fc(e,Fa({r:r,c:t||0}))}function uc(e,r){if(typeof r=="number"){if(r>=0&&e.SheetNames.length>r)return r;throw new Error("Cannot find sheet # "+r)}else if(typeof r=="string"){var t=e.SheetNames.indexOf(r);if(t>-1)return t;throw new Error("Cannot find sheet name |"+r+"|")}else throw new Error("Cannot find sheet |"+r+"|")}function hc(){return{SheetNames:[],Sheets:{}}}function pc(e,r,t,a){var n=1;if(!t)for(;n<=65535;++n,t=undefined)if(e.SheetNames.indexOf(t="Sheet"+n)==-1)break;if(!t||e.SheetNames.length>=65535)throw new Error("Too many worksheets");if(a&&e.SheetNames.indexOf(t)>=0){var i=t.match(/(^.*?)(\d+)$/);n=i&&+i[2]||0;var s=i&&i[1]||t;for(++n;n<=65535;++n)if(e.SheetNames.indexOf(t=s+n)==-1)break}Tl(t);if(e.SheetNames.indexOf(t)>=0)throw new Error("Worksheet with name |"+t+"| already exists!");e.SheetNames.push(t);e.Sheets[t]=r;return t}function dc(e,r,t){if(!e.Workbook)e.Workbook={};if(!e.Workbook.Sheets)e.Workbook.Sheets=[];var a=uc(e,r);if(!e.Workbook.Sheets[a])e.Workbook.Sheets[a]={};switch(t){case 0:;case 1:;case 2:break;default:throw new Error("Bad sheet visibility setting "+t);}e.Workbook.Sheets[a].Hidden=t}function mc(e,r){e.z=r;return e}function vc(e,r,t){if(!r){delete e.l}else{e.l={Target:r};if(t)e.l.Tooltip=t}return e}function gc(e,r,t){return vc(e,"#"+r,t)}function bc(e,r,t){if(!e.c)e.c=[];e.c.push({t:r,a:t||"SheetJS"})}function wc(e,r,t,a){var n=typeof r!="string"?r:Ma(r);var i=typeof r=="string"?r:Oa(r);for(var s=n.s.r;s<=n.e.r;++s)for(var l=n.s.c;l<=n.e.c;++l){var o=fc(e,s,l);o.t="n";o.F=i;delete o.v;if(s==n.s.r&&l==n.s.c){o.f=t;if(a)o.D=true}}return e}var yc={encode_col:Ca,encode_row:ya,encode_cell:Fa,encode_range:Oa,decode_col:Sa,decode_row:wa,split_cell:Ta,decode_cell:Ea,decode_range:Da,format_cell:Pa,sheet_add_aoa:Ra,sheet_add_json:oc,sheet_add_dom:io,aoa_to_sheet:La,json_to_sheet:cc,table_to_sheet:so,table_to_book:lo,sheet_to_csv:ic,sheet_to_txt:sc,sheet_to_json:tc,sheet_to_html:no,sheet_to_formulae:lc,sheet_to_row_object_array:tc,sheet_get_cell:fc,book_new:hc,book_append_sheet:pc,book_set_sheet_visibility:dc,cell_set_number_format:mc,cell_set_hyperlink:vc,cell_set_internal_link:gc,cell_add_comment:bc,sheet_set_array_formula:wc,consts:{SHEET_VISIBLE:0,SHEET_HIDDEN:1,SHEET_VERY_HIDDEN:2}};if(typeof parse_xlscfb!=="undefined")e.parse_xlscfb=parse_xlscfb;e.parse_zip=Ao;e.read=$o;e.readFile=zo;e.readFileSync=zo;e.write=Ko;e.writeFile=Zo;e.writeFileSync=Zo;e.writeFileAsync=ec;e.utils=yc;e.writeXLSX=Jo;e.writeFileXLSX=Qo;e.SSF=We;if(typeof __stream!=="undefined")e.stream=__stream;if(typeof Ye!=="undefined")e.CFB=Ye;if(typeof require!=="undefined"){var kc=undefined;if((kc||{}).Readable)set_readable(kc.Readable)}}if(typeof exports!=="undefined")make_xlsx_lib(exports);else if(typeof module!=="undefined"&&module.exports)make_xlsx_lib(module.exports);else if(typeof define==="function"&&define.amd)define("xlsx",function(){if(!XLSX.version)make_xlsx_lib(XLSX);return XLSX});else make_xlsx_lib(XLSX);if(typeof window!=="undefined"&&!window.XLSX)try{window.XLSX=XLSX}catch(e){}
 </script>
 <script>
-/* ===================== 既定データ(Excel版 大里本町一丁目) ===================== */
+/* ===================== 既定データ(Excel版の書式) ===================== */
 const DATA_VER = 4;
 const DEFAULT_DATA = {"title":"地番変遷図","periods":[{"label":"過去","era":"","year":"","month":"","kind":"past"},{"label":"現在","era":"","year":"","month":"","kind":"now"}],"boxes":[],"rels":[],"owners":[],"lines":[],"arrows":[],"groups":null};
 
@@ -1117,7 +1160,7 @@ function render(){
   const host=document.getElementById('pages');
   const mainEl=document.getElementById('main'),sc=mainEl.scrollTop;
   document.getElementById('hint').innerHTML=(!D.boxes.length&&!D.owners.length&&!D.arrows.length&&!D.lines.length)
-    ?'<div class="empty-hint"><b>データがまだありません。</b><br>上の「読込」で保存したJSONを読み込むか、右の「データ」タブの表に入力・貼り付けしてください。右上の「設定・データ」でパネルを開閉できます。</div>':'';
+    ?'<div class="empty-hint"><b>データがまだありません。</b><br>「地番データ読み込み」で .chiban か転記表の Excel を開くか、右の「データ」タブの表に入力・貼り付けしてください。<br>右の枠は、縦長の取っ手(▶ / ◀)で閉じたり開いたりできます。</div>':'';
   const z=currentZoom(plan.P);
   const pw=plan.P.w/MMPX*z,ph=plan.P.h/MMPX*z;
   const n=plan.pages.length;
@@ -1210,10 +1253,11 @@ function makeBundle(){
 }
 let curFile={name:'',path:''};
 function showName(){document.title=(curFile.name?curFile.name+' - ':'')+'地番変遷図'}
+function paperLabel(){document.getElementById('btnPaper').textContent=`用紙: ${S.paper.slice(0,2).toUpperCase()} ${S.paper.slice(2)==='l'?'横':'縦'} ▾`}
 function bindBar(){
   const $=id=>document.getElementById(id);
-  $('paper').value=S.paper;$('scaleMode').value=S.scaleMode;$('pct').value=S.pct;$('margin').value=S.margin;
-  $('paper').onchange=e=>{S.paper=e.target.value;zoomUser=null;refresh()};
+  $('psize').value=S.paper.slice(0,2);$('pori').value=S.paper.slice(2);paperLabel();$('scaleMode').value=S.scaleMode;$('pct').value=S.pct;$('margin').value=S.margin;
+  $('psize').onchange=$('pori').onchange=()=>{S.paper=$('psize').value+$('pori').value;paperLabel();zoomUser=null;refresh()};
   $('scaleMode').onchange=e=>{S.scaleMode=e.target.value;refresh()};
   $('pct').onchange=e=>{S.pct=num(e.target.value,100);refresh()};
   $('margin').onchange=e=>{S.margin=num(e.target.value,10);refresh()};
@@ -1235,7 +1279,25 @@ function bindBar(){
     document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
   };
   pg.ondblclick=()=>{S.panelW=0;panelEl.style.removeProperty('--pw');persist();if(zoomUser==null)render()};
-  $('btnPanel').onclick=()=>{panelEl.classList.toggle('hide');zoomUser=null;render()};
+  $('phandle').onclick=()=>{
+    const hidden=panelEl.classList.toggle('hide'),h=$('phandle');
+    h.innerHTML=hidden?'<span class="a">◀</span><span class="t">開く</span><span class="a">◀</span>':'<span class="a">▶</span><span class="t">閉じる</span><span class="a">▶</span>';
+    h.title=hidden?'右の枠を開く':'右の枠を閉じる';
+    zoomUser=null;render()};
+  // メニュー(ファイル・ヘルプ・用紙)
+  const menus=[['mFileBtn','mFile'],['mHelpBtn','mHelp'],['btnPaper','paperMenu']];
+  const closeMenus=keep=>menus.forEach(([,m])=>{if(m!==keep)$(m).hidden=true});
+  menus.forEach(([b,m])=>{$(b).onclick=()=>{closeMenus(m);$(m).hidden=!$(m).hidden}});
+  document.onmousedown=e=>{if(!e.target.closest('.drop'))closeMenus()};
+  document.onkeyup=e=>{if(e.key==='Escape')closeMenus()};
+  const item=(id,fn)=>{$(id).onclick=()=>{closeMenus();fn()}};
+  item('miLoad',()=>$('btnLoad').click());
+  item('miSave',()=>saveFile(false));
+  item('miSaveAs',()=>saveFile(true));
+  item('miPrint',()=>window.print());
+  item('miHelp',()=>openHelp());
+  $('btnHelp').onclick=()=>{closeMenus();openHelp()};
+  $('helpClose').onclick=()=>$('help').close();
   $('btnPrint').onclick=()=>window.print();
   const defName=()=>((D.title||'').replace(/地番変遷図/g,'地番データ')||'地番データ').replace(/[\\/:*?"<>|\s]+/g,'_')+'.chiban';
   const nat=()=>(window.pywebview&&window.pywebview.api)?window.pywebview.api:null;   // exe版(pywebview)のときだけ有る
@@ -1252,37 +1314,37 @@ function bindBar(){
     setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }
   $('btnSave').onclick=()=>saveFile(false);
-  if($('btnSaveAs'))$('btnSaveAs').onclick=()=>saveFile(true);
+  const askReplace=()=>!(D.boxes.length||D.owners.length||D.arrows.length||D.lines.length)||
+    pconfirm('いまの図を、これから選ぶファイルの内容に置き換えます。よろしいですか?\n(保存していない変更は消えます)');
   $('btnLoad').onclick=async()=>{
+    if(!askReplace())return;
     const api=nat();
     if(!api){$('file').click();return}
     const r=await api.open_file();
-    if(r&&r.ok)loadText(r.text,r.name,r.path);else if(r&&r.error)palert('開けませんでした: '+r.error);
+    if(r&&r.ok){
+      if(r.kind==='xlsx')loadExcel(Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)));
+      else loadText(r.text,r.name,r.path);
+    }else if(r&&r.error)palert('開けませんでした: '+r.error);
   };
   window.addEventListener('pywebviewready',async()=>{
     const api=nat();if(!api)return;
-    $('btnSaveAs').hidden=false;
+    $('miSaveAs').disabled=false;$('miSaveAs').title='';
     const r=await api.startup_file();                       // .chiban をダブルクリックして起動した場合
     if(r&&r.ok)loadText(r.text,r.name,r.path);else if(r&&r.error)palert('開けませんでした: '+r.error);
   });
-  $('btnXls').onclick=()=>$('xfile').click();
   $('repOk').onclick=()=>$('rep').close();
-  $('xfile').onchange=e=>{
-    const f=e.target.files[0];if(!f)return;e.target.value='';
+  function loadExcel(bytes){
     if(typeof XLSX==='undefined'){palert('Excel読み込み部品がありません');return}
-    if((D.boxes.length||D.owners.length)&&!pconfirm('いまの図を、読み込んだExcelの内容で置き換えます。よろしいですか?(先に「保存」しておくと元に戻せます)'))return;
-    const r=new FileReader();
-    r.onload=()=>{try{
-      const wb=XLSX.read(new Uint8Array(r.result),{type:'array'});
+    try{
+      const wb=XLSX.read(bytes,{type:'array'});
       const res=importWorkbook(wb,XLSX);
       D=normData(res.data);sortAllRows();zoomUser=null;
       BUNDLE={rest:{},common:wbToCommon(wb)};BASIS=hashCommon(BUNDLE.common);
       ZIPSRC=null;curFile={name:'',path:''};showName();if(nat())nat().reset_source();
       bindBar();drawPanel();refresh();
       showReport(res);
-    }catch(err){palert('読み込めませんでした: '+err.message)}};
-    r.readAsArrayBuffer(f);
-  };
+    }catch(err){palert('読み込めませんでした: '+err.message)}
+  }
   function showReport(res){
       const i=res.info;
       $('repBody').innerHTML=`<p>地番シート ${i.sheets} 枚 → 地番 ${i.nodes} 件、年の列 ${i.periods} 本、本体 ${i.rows} 行を作りました。<br>読み飛ばしたシート: ${i.skipped.map(esc).join('、')||'なし'}</p>`+
@@ -1321,6 +1383,7 @@ function bindBar(){
     const f=e.target.files[0];if(!f)return;
     e.target.value='';
     (async()=>{try{
+      if(/\.(xlsx|xlsm|xls)$/i.test(f.name)){loadExcel(new Uint8Array(await f.arrayBuffer()));return}
       const head=new Uint8Array(await f.slice(0,4).arrayBuffer());
       if(head[0]===0x50&&head[1]===0x4b){                          // zip形式の .chiban
         const z=await zipOpen(f),text=await zipBundleText(z);
@@ -1369,7 +1432,7 @@ function lookHtml(){
   return h;
 }
 function settingsHtml(){
-  let h=`<p class="note">色・線の太さ・文字サイズの初期値は元のExcel(大里本町一丁目)の書式です。太さと文字サイズは拡大率を掛ける前の値(pt)です。<br><span id="pinfo"></span></p>`;
+  let h=`<p class="note">色・線の太さ・文字サイズの初期値は元のExcel版の書式です。太さと文字サイズは拡大率を掛ける前の値(pt)です。<br><span id="pinfo"></span></p>`;
   h+=lookHtml();
   SCHEMA.forEach((g,gi)=>{
     h+=`<div class="grp"><h3>${esc(g.g)}</h3><div class="rows">`;
@@ -1690,20 +1753,60 @@ function bindGroups(){
   $('gspl').onclick=()=>{if(!splitGroup($('gsprow').value)){palert('グループの途中の行(先頭の行は除く)を指定してください');return}redraw()};
 }
 
-/* ---- 使い方 ---- */
-function helpHtml(){
-  return `<p class="note"><b>基本の流れ</b><br>
-  1. 上のバーで用紙(A4縦・A4横・A3横)と拡大率を選びます。<br>
-  2. 「読込」でJSONを読み込むか、「データ」タブの表に期間・地番・所有権者・矢印などを入れます(表計算からの貼り付け可)。<br>
-  3. 「グループ」タブで、数行のまとまりをドラッグで入れ替え、ページの切れ目に合わせます。<br>
-  4. 「設定」タブで、要素ごとの色・線の太さ・文字サイズを変えます。<br>
-  5. 「印刷 / PDF保存」を押し、印刷ダイアログで余白「なし」、背景のグラフィック「オン」にします。</p>
-  <p class="note"><b>図が長いとき</b><br>
-  「幅に合わせる」では、用紙の幅いっぱいに拡大し、入りきらない分は自動で複数枚に分けます。どのページにもタイトル・凡例・年の軸を付けます。切れ目はグループの境目に入ります。ページをまたぐ矢印には、行き先の地番とページ番号を書いたタグ(例: 「→ 3868-7(2枚目)」「← 3930から(1枚目)」)を、矢印と同じ色で付けます。ページ区切りを自分で決めるときは、設定タブの「ページ区切りの行」に行番号を入れます。</p>
-  <p class="note"><b>位置の考え方</b><br>
-  横位置は「期間(何番目か)+ずれ(セル数)」、縦位置は行(1行=1)です。年表の見出しが0〜8行目で、本体は9行目からです。期間を挿入・削除すると、その右側の要素は自動で移動します。</p>
-  <p class="note"><b>保存</b><br>
-  <b>編集中のデータは自動保存されません。ページを閉じる・再読み込みすると消えます。</b>続きをするには、閉じる前に上の「保存」でJSONファイルに書き出し、次回「読込」で開いてください。(色・文字サイズ・用紙などの設定だけはこのブラウザに残ります)<br>保存ファイル(拡張子 <b>.chiban</b>。中身はJSON)は <b>common</b>(転記表。Excelと同じ中身)・<b>tenki</b>(転記表アプリ専用)・<b>hensen</b>(このアプリの図と設定)の3つに分かれています。転記表アプリで作ったJSONを「読込」すると、hensen がなければ common から図を作ります。common と tenki はこのアプリでは変更せず、そのまま書き戻します。図を作ったあとに転記表が更新されていた場合は、作り直すか確認します。</p>`;
+/* ---- 使い方(大きい別枠。文章は固定で、読み込んだデータは差し込まない) ---- */
+function helpPages(){
+  const box=(x,y,w,h,t,fill,fs)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill||'#fff'}" stroke="#2f5d9e" stroke-width="1.5"/><text x="${x+w/2}" y="${y+h/2+(fs||16)*0.35}" text-anchor="middle" font-size="${fs||16}" fill="#1c2430">${t}</text>`;
+  const num=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="13" fill="#c0392b"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${n}</text>`;
+  const arr=(x,y)=>`<path d="M${x} ${y}h22m-8-7l8 7l-8 7" fill="none" stroke="#555" stroke-width="2.5"/>`;
+  const flow=a=>`<svg viewBox="0 0 700 84">${a.map((t,i)=>box(i*182,10,150,64,t,'#e8eef8')+(i<a.length-1?arr(i*182+155,42):'')).join('')}</svg>`;
+  const screen=`<svg viewBox="0 0 700 360">
+    <rect x="1" y="1" width="698" height="358" fill="#f4f5f7" stroke="#aab"/>
+    ${box(10,10,540,34,'ファイル　ヘルプ')}${box(600,10,90,34,'使い方')}
+    ${box(10,52,420,40,'保存　地番データ読み込み　印刷/PDF保存','#fff',15)}${box(446,52,160,40,'表示 －％＋','#fff',15)}${box(616,52,74,40,'用紙▾','#fff',15)}
+    ${box(10,100,430,250,'図(印刷される紙)','#fff')}${box(446,100,26,250,'▶','#e8eef8',14)}${box(478,100,212,36,'表示設定 | データ | グループ','#fff',13)}${box(478,142,212,208,'右の枠')}
+    ${num(40,27,1)}${num(32,72,2)}${num(686,98,3)}${num(459,130,4)}${num(508,320,5)}</svg>`;
+  return [
+    ['基本の流れ',`<h3>基本の流れ</h3>${flow(['① 読み込む','② 確認・修正','③ 並べる','④ 印刷する'])}
+      <ol><li>「地番データ読み込み」で、<b>.chiban</b> か<b>転記表の Excel</b> を開きます。</li>
+      <li>図を見て、右の「データ」タブで直します。</li>
+      <li>「グループ」タブで、数行のまとまりを入れ替え、ページの切れ目に合わせます。</li>
+      <li>「用紙 ▾」で大きさを決め、「印刷 / PDF保存」を押します。印刷画面では余白「なし」、背景のグラフィック「オン」にします。</li></ol>`],
+    ['画面の見かた',`<h3>画面の見かた</h3>${screen}
+      <ol><li><b>メニュー</b>: ファイル(読み込み・保存・名前を付けて保存・印刷)、ヘルプ。</li>
+      <li><b>よく使うボタン</b>: 保存、地番データ読み込み、印刷 / PDF保存。</li>
+      <li><b>用紙 ▾</b>: サイズ、向き、拡大率、余白。左の「表示」は画面上の拡大・縮小で、印刷には影響しません。</li>
+      <li><b>取っ手</b>: 右の枠を閉じる(▶)・開く(◀)。枠の幅は、左端をドラッグして変えます。</li>
+      <li><b>右の枠</b>: 表示設定、データ、グループ。</li></ol>`],
+    ['読み込みと保存',`<h3>読み込みと保存</h3>
+      <svg viewBox="0 0 700 150">${box(0,10,200,52,'転記表の Excel','#fff')}${box(0,88,200,52,'.chiban','#fff')}${arr(212,36)}${arr(212,114)}${box(250,40,200,70,'地番変遷図作成','#e8eef8')}${arr(462,75)}${box(500,49,200,52,'.chiban で保存','#fff')}</svg>
+      <p><b>編集中のデータは自動保存されません。閉じると消えます。</b>続きをするには、閉じる前に「保存」し、次回「地番データ読み込み」で開きます。色や用紙などの設定だけは残ります。</p>
+      <ul><li>「名前を付けて保存」は「ファイル」メニューにあります(アプリ版のみ)。ブラウザで開いた場合の「保存」は、ダウンロードになります。</li>
+      <li>.chiban には、転記表(common)、転記表アプリ用(tenki)、このアプリの図と設定(hensen)が入ります。ほかの部分と画像は、そのまま書き戻します。</li>
+      <li>図を作ったあとに転記表が更新されていた場合は、作り直すかどうかを確認します。</li></ul>`],
+    ['データを直す',`<h3>データを直す</h3>
+      <ul><li><b>図を右クリック</b>すると、その部品を選べます。<b>表の左端(#)</b>を押すと、図の対応する部品が光ります。</li>
+      <li>図の<b>文字をダブルクリック</b>すると、その場で直せます。</li>
+      <li>表には、表計算ソフトからの貼り付けもできます。表は別の窓に切り離せます。</li></ul>
+      <svg viewBox="0 0 700 90">${box(0,18,190,54,'図の部品','#fff3b0')}<path d="M205 45h120m-12-8l12 8l-12 8M217 37l-12 8l12 8" fill="none" stroke="#555" stroke-width="2.5"/>${box(340,18,190,54,'データ表の行','#fff3b0')}</svg>
+      <p>横の位置は「何番目の期間か＋ずれ」、縦の位置は行で決まります。年表の見出しが0〜8行目で、本体は9行目からです。</p>`],
+    ['ページ分けと見た目',`<h3>ページ分けと見た目</h3>
+      <p>拡大率が「幅に合わせる」のときは、用紙の幅いっぱいに広げ、入りきらない分を自動で複数枚に分けます。切れ目はグループの境目に入ります。</p>
+      <svg viewBox="0 0 700 170">${box(0,10,300,150,'','#fff')}${box(400,10,300,150,'','#fff')}<text x="150" y="35" text-anchor="middle" font-size="16">1枚目</text><text x="550" y="35" text-anchor="middle" font-size="16">2枚目</text>${box(30,60,90,36,'9901','#fff')}${box(150,100,140,32,'→ 9902-7(2枚目)','#fde2e0',13)}${box(580,100,90,36,'9902-7','#fff')}${box(415,60,150,32,'← 9901(1枚目)','#fde2e0',13)}</svg>
+      <ul><li>ページをまたぐ矢印には、行き先の地番とページ番号のタグを付けます。</li>
+      <li>切れ目を自分で決めるときは、「表示設定」タブの「ページ区切りの行」に行番号を入れます。</li>
+      <li>部品ごとの色・線の太さ・文字サイズも「表示設定」タブで変えます。</li></ul>`],
+  ];
+}
+function openHelp(i){
+  const pages=helpPages(),nav=document.getElementById('helpNav'),body=document.getElementById('helpBody');
+  const show=n=>{
+    nav.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',k===n));
+    body.innerHTML=pages[n][1];body.scrollTop=0;
+  };
+  nav.innerHTML=pages.map(p=>`<button>${p[0]}</button>`).join('');
+  nav.querySelectorAll('button').forEach((b,k)=>b.onclick=()=>show(k));
+  show(i||0);
+  const d=document.getElementById('help');if(!d.open)d.showModal();
 }
 
 /* ===================== 図とデータの連結(右クリックで選択 / 行を選ぶと図が光る / ダブルクリックで文字修正) ===================== */
@@ -1819,8 +1922,7 @@ function drawPanel(){
   b.className=(tabNow==='data')?'dtab':'';
   if(tabNow==='set'){b.innerHTML=settingsHtml();bindSettings()}
   else if(tabNow==='data'){b.innerHTML=dataHtml();bindData()}
-  else if(tabNow==='grp'){b.innerHTML=groupsHtml();bindGroups()}
-  else b.innerHTML=helpHtml();
+  else{b.innerHTML=groupsHtml();bindGroups()}
   const info=PDOC.getElementById('pinfo');
 }
 
