@@ -19,7 +19,7 @@ jobs:
           pip install -r app/requirements.txt pyinstaller
       - name: Build exe
         run: >
-          pyinstaller --onefile --noconsole --name ChibanHensen
+          pyinstaller --onefile --noconsole --name 地番変遷図作成
           --icon assets/hensen-app.ico
           --add-data "index.html;."
           app/hensen_app.py
@@ -32,7 +32,7 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\hensen.iss
       - uses: actions/upload-artifact@v4
         with:
-          name: ChibanHensen
+          name: 地番変遷図作成
           path: |
-            dist/ChibanHensen.exe
+            dist/地番変遷図作成.exe
             dist-installer/*.exe

@@ -1192,7 +1192,7 @@ function bindBar(){
   pg.ondblclick=()=>{S.panelW=0;panelEl.style.removeProperty('--pw');persist();if(zoomUser==null)render()};
   $('btnPanel').onclick=()=>{panelEl.classList.toggle('hide');zoomUser=null;render()};
   $('btnPrint').onclick=()=>window.print();
-  const defName=()=>(D.title||'地番変遷図').replace(/[\\/:*?"<>|\s]+/g,'_')+'.chiban';
+  const defName=()=>((D.title||'').replace(/地番変遷図/g,'地番データ')||'地番データ').replace(/[\\/:*?"<>|\s]+/g,'_')+'.chiban';
   const nat=()=>(window.pywebview&&window.pywebview.api)?window.pywebview.api:null;   // exe版(pywebview)のときだけ有る
   async function saveFile(as){
     const text=JSON.stringify(makeBundle(),null,1),api=nat();

@@ -94,7 +94,7 @@ class Api:
 def main():
     import webview
     api = Api(sys.argv[1:])
-    w = webview.create_window('地番変遷図', resource_path('index.html'), js_api=api, width=1500, height=950, min_size=(900, 600))
+    w = webview.create_window('地番変遷図作成', resource_path('index.html'), js_api=api, width=1500, height=950, min_size=(900, 600))
     api.set_window(w)
     webview.start()
 
