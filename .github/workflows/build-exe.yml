@@ -1,0 +1,38 @@
+name: build-exe
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r app/requirements.txt pyinstaller
+      - name: Build exe
+        run: >
+          pyinstaller --onefile --noconsole --name ChibanHensen
+          --icon assets/hensen-app.ico
+          --add-data "index.html;."
+          app/hensen_app.py
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $env:APP_VERSION = "${{ github.ref_name }}".TrimStart('v')
+          if ($env:APP_VERSION -eq "" -or "${{ github.ref_type }}" -ne "tag") { $env:APP_VERSION = "0.1.0" }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\hensen.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChibanHensen
+          path: |
+            dist/ChibanHensen.exe
+            dist-installer/*.exe

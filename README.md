@@ -29,3 +29,11 @@
 
 先頭に `app:"chiban-bundle"` と `ver` を持ちます。本アプリは `common`・`tenki` を変更せずそのまま書き戻します。
 `hensen` がなければ `common` から図を自動作成し、図を作った後に `common` が更新されていれば作り直すか確認します。
+
+## exe版・.chiban ファイル
+
+- 保存ファイルの拡張子は `.chiban`(中身はJSON。旧 `.json` も読み込めます)。仕様は [docs/chiban-format.md](docs/chiban-format.md)。
+- `app/hensen_app.py`: pywebview で `index.html` を専用ウィンドウに表示する exe 版の本体(上書き保存・名前を付けて保存・ダブルクリック起動)。
+- `installer/hensen.iss`: Inno Setup のインストーラー(拡張子アイコンと「プログラムから開く」を登録)。
+- `.github/workflows/build-exe.yml`: GitHub Actions(Windows)で exe とインストーラーを作成(手動実行、または `v*` タグ)。
+- `assets/`: アイコン(`hensen-app.ico` = アプリ、`chiban-file.ico` = .chiban ファイル)。

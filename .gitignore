@@ -17,3 +17,11 @@
 .env
 .DS_Store
 Thumbs.db
+
+# 変遷図データ(.chiban)も実データ扱い。ビルド生成物も入れない
+*.chiban
+dist/
+dist-installer/
+build/
+*.spec
+__pycache__/
