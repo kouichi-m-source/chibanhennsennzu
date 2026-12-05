@@ -446,6 +446,7 @@ function splitAddr(b1){
   return {id:m[1],alias:al,prefix:s.slice(0,m.index)};
 }
 function guessTitle(prefix){
+  prefix=String(prefix||'').split(/[\/／]/)[0];   // 所在が「/」で2つ以上あるときは、最初の1つを題名にする
   if(!prefix)return '地番変遷図';
   const m=prefix.match(/^(.+?[区郡])(.+)$/);
   return (m?`${m[1]} ${m[2]}`:prefix)+' 地番変遷図';
