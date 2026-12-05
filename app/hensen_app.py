@@ -13,7 +13,7 @@ BUNDLE = 'bundle.json'
 OWN = ('hensen', 'meta', 'app', 'ver')   # このアプリが書く部分。ほか(common・tenki・画像)は持ち越す
 XLS_EXTS = ('.xlsx', '.xlsm', '.xls')
 TYPES = ('地番データ (*.chiban;*.json)', 'すべてのファイル (*.*)')
-OPEN_TYPES = ('地番データ・転記表Excel (*.chiban;*.json;*.xlsx;*.xlsm;*.xls)', 'すべてのファイル (*.*)')
+OPEN_TYPES = ('地番データと転記表Excel (*.chiban;*.json;*.xlsx;*.xlsm;*.xls)', 'すべてのファイル (*.*)')
 
 
 def resource_path(name):
