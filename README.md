@@ -37,3 +37,7 @@
 - `installer/hensen.iss`: Inno Setup のインストーラー(拡張子アイコンと「プログラムから開く」を登録)。
 - `.github/workflows/build-exe.yml`: GitHub Actions(Windows)でインストーラーを作成(手動実行、または `v*` タグ)。Artifacts に入るのはインストーラーだけで、手動実行の版番号は `0.1.<実行回数>`。
 - `assets/`: アイコン(`hensen-app.ico` = アプリ、`chiban-file.ico` = .chiban ファイル)。
+
+## 使い方の画像を作り直す
+
+画面を変えたら `python tools/make_help.py` を実行します(playwright と Pillow が必要)。架空データ `sample-dummy.xlsx` の画面を撮り、`index.html` に埋め込みます。実データを開いた画面は埋め込まないでください。
