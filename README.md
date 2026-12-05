@@ -35,5 +35,5 @@
 - 保存ファイルの拡張子は `.chiban`(zip形式の1ファイル。`bundle.json` と、転記表アプリが入れるページ画像。JSONだけの旧形式も読み込めます)。仕様は [docs/chiban-format.md](docs/chiban-format.md)。
 - `app/hensen_app.py`: pywebview で `index.html` を専用ウィンドウに表示する exe 版の本体(上書き保存・名前を付けて保存・ダブルクリック起動)。
 - `installer/hensen.iss`: Inno Setup のインストーラー(拡張子アイコンと「プログラムから開く」を登録)。
-- `.github/workflows/build-exe.yml`: GitHub Actions(Windows)で exe とインストーラーを作成(手動実行、または `v*` タグ)。
+- `.github/workflows/build-exe.yml`: GitHub Actions(Windows)でインストーラーを作成(手動実行、または `v*` タグ)。Artifacts に入るのはインストーラーだけで、手動実行の版番号は `0.1.<実行回数>`。
 - `assets/`: アイコン(`hensen-app.ico` = アプリ、`chiban-file.ico` = .chiban ファイル)。
