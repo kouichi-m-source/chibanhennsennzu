@@ -1,5 +1,6 @@
 """地番変遷図アプリ(exe版)。index.html を専用ウィンドウで表示し、.chiban の開く/保存を受け持つ。
 HTML 側は window.pywebview.api があるときだけ、ここの関数を使う(ブラウザで開いたときは従来どおり)。"""
+import base64
 import json
 import os
 import sys
@@ -10,7 +11,9 @@ EXTS = ('.chiban', '.json')
 MAX_BYTES = 64 * 1024 * 1024
 BUNDLE = 'bundle.json'
 OWN = ('hensen', 'meta', 'app', 'ver')   # このアプリが書く部分。ほか(common・tenki・画像)は持ち越す
+XLS_EXTS = ('.xlsx', '.xlsm', '.xls')
 TYPES = ('地番データ (*.chiban;*.json)', 'すべてのファイル (*.*)')
+OPEN_TYPES = ('地番データと転記表Excel (*.chiban;*.json;*.xlsx;*.xlsm;*.xls)', 'すべてのファイル (*.*)')
 
 
 def resource_path(name):
@@ -70,6 +73,13 @@ class Api:
         self._allowed = self._src = str(p)
         return {'ok': True, 'text': text, 'name': p.name, 'path': str(p)}
 
+    def _read_excel(self, path):
+        """転記表Excelは中身を渡すだけ。上書き保存先・持ち越し元は変えない(HTML側が reset_source を呼ぶ)。"""
+        p = Path(path)
+        if p.stat().st_size > MAX_BYTES:
+            raise ValueError('ファイルが大きすぎます')
+        return {'ok': True, 'kind': 'xlsx', 'data': base64.b64encode(p.read_bytes()).decode('ascii'), 'name': p.name}
+
     def reset_source(self):
         """Excel読込など「新しい書類」にしたとき。以前のファイルの画像・転記表部分を持ち越さない。"""
         self._src = None
@@ -87,8 +97,10 @@ class Api:
     def open_file(self):
         try:
             import webview
-            r = self._pick(self._window.create_file_dialog(dialog_kind(webview, 'OPEN'), allow_multiple=False, file_types=TYPES))
-            return self._read(r) if r else {'ok': False}
+            r = self._pick(self._window.create_file_dialog(dialog_kind(webview, 'OPEN'), allow_multiple=False, file_types=OPEN_TYPES))
+            if not r:
+                return {'ok': False}
+            return self._read_excel(r) if Path(r).suffix.lower() in XLS_EXTS else self._read(r)
         except Exception as e:                       # noqa: BLE001
             return {'ok': False, 'error': str(e)}
 

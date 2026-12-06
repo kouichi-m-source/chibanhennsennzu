@@ -11,11 +11,11 @@
 ## 使い方
 
 - `index.html` をブラウザで開いて使います(インストール不要)。
-- 「Excelを読み込む」で転記表(1シート=1地番、「登記地番」セルの右に地番)を読み込みます。
+- 「地番データ読み込み」で転記表(1シート=1地番、「登記地番」セルの右に地番)を読み込みます。
 
 ## サンプル
 
-- `sample-dummy.xlsx` は架空の地番によるダミー転記表(「Excelを読み込む」で試せます)。`sample-dummy.json` はその読込結果(「読込」で開く)。
+- `sample-dummy.xlsx` は架空の地番によるダミー転記表(「地番データ読み込み」で試せます)。`sample-dummy.json` はその読込結果(同じく「地番データ読み込み」で開く)。
 
 ## 保存ファイル(JSON)の形式
 
@@ -35,5 +35,9 @@
 - 保存ファイルの拡張子は `.chiban`(zip形式の1ファイル。`bundle.json` と、転記表アプリが入れるページ画像。JSONだけの旧形式も読み込めます)。仕様は [docs/chiban-format.md](docs/chiban-format.md)。
 - `app/hensen_app.py`: pywebview で `index.html` を専用ウィンドウに表示する exe 版の本体(上書き保存・名前を付けて保存・ダブルクリック起動)。
 - `installer/hensen.iss`: Inno Setup のインストーラー(拡張子アイコンと「プログラムから開く」を登録)。
-- `.github/workflows/build-exe.yml`: GitHub Actions(Windows)で exe とインストーラーを作成(手動実行、または `v*` タグ)。
+- `.github/workflows/build-exe.yml`: GitHub Actions(Windows)でインストーラーを作成(手動実行、または `v*` タグ)。Artifacts に入るのはインストーラーだけで、手動実行の版番号は `0.1.<実行回数>`。
 - `assets/`: アイコン(`hensen-app.ico` = アプリ、`chiban-file.ico` = .chiban ファイル)。
+
+## 使い方の画像を作り直す
+
+画面を変えたら `python tools/make_help.py` を実行します(playwright と Pillow が必要)。架空データ `sample-dummy.xlsx` の画面を撮り、`index.html` に埋め込みます。実データを開いた画面は埋め込まないでください。

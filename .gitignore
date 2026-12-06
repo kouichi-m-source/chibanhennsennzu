@@ -25,3 +25,15 @@ dist-installer/
 build/
 *.spec
 __pycache__/
+
+# 画像(登記簿のスキャンや画面写真)。アプリ用のアイコンだけ除外を外す
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.bmp
+*.gif
+*.webp
+*.heic
+!assets/**
